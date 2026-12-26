@@ -1,0 +1,32 @@
+{
+  "charter": "charter/spec/v0",
+  "id": "slugify",
+  "intent": "People who write page titles get a readable URL segment without editing it by hand.",
+  "behaviors": [
+    {
+      "id": "lowercase",
+      "observable": "Running slugify.py with the title Hello prints hello.",
+      "check": "lowercase"
+    },
+    {
+      "id": "separators",
+      "observable": "Each run of spaces or punctuation prints as one hyphen, with none at either end.",
+      "check": "separators"
+    }
+  ],
+  "checks": [
+    {
+      "id": "lowercase",
+      "argv": ["python3", "checks/observe.py", "Hello", "hello"],
+      "files": ["checks/observe.py"],
+      "timeout_s": 20
+    },
+    {
+      "id": "separators",
+      "argv": ["python3", "checks/observe.py", "  Red, green & blue! ", "red-green-blue"],
+      "files": ["checks/observe.py"],
+      "timeout_s": 20
+    }
+  ],
+  "open_questions": []
+}

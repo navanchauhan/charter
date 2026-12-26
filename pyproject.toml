@@ -1,0 +1,19 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "charter"
+version = "0.0.0"
+description = "Pinned, scoped work orders with independent checks and honest receipts"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+# Makes package indexes refuse an accidental upload. No release is intended yet.
+classifiers = ["Private :: Do Not Upload"]
+
+[project.scripts]
+charter = "charter.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/charter"]
