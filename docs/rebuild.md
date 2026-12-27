@@ -52,4 +52,4 @@ The checks run that program and look only at what comes out.
 
 - **That the spec is complete.** Checks cover the cases someone thought of. When rebuilders have to guess, fix the spec.
 - **That nothing leaked.** The search finds copied text. It does not find source that was reworded, encoded or drawn in a picture.
-- **That a rebuild does not cheat while it is judged.** It runs next to the withheld checks and could read them. Read its source before accepting it.
+- **That a rebuild does not cheat while it is judged.** It runs next to the withheld checks and could read them, except in [vm mode](trusted-verifier.md) with the checks in an oracle. Read its source before accepting it.

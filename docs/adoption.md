@@ -25,7 +25,7 @@ Files under `unsupported` (symlinks, submodules) have to be dealt with first: `a
 
 Take the promise from the project's intent, not from its code. If they disagree, that is a question for a person.
 
-The [standing requirement templates](../templates) are a starting point for what to ask. They hold no project details; the answers go in the project's own copy.
+The [templates](templates.md) are a starting point for what to ask. They hold no project details; the answers go in the project's own copy.
 
 ### If a command does not fit
 
@@ -34,7 +34,7 @@ A check is any command that runs from the root of the tree and exits with 0 for 
 - exit with 77 if any test was skipped
 - exit with a failure if no tests ran
 - write only to `$TMPDIR` or `$HOME`, because the project's files are read-only in the sandbox
-- connect to fixtures through Unix sockets in `$TMPDIR`, because local TCP is not supported in the sandbox
+- connect to fixtures through Unix sockets in `$TMPDIR`, because local TCP is not supported in the sandbox. If a fixture needs TCP, see [vm mode](trusted-verifier.md)
 
 ### If the project has to be built
 
@@ -105,4 +105,4 @@ It does not show who could reach the key. For that, all of these must be true:
 - `charter probe` succeeds where the checks run.
 - The key that signs receipts does not also sign release authorizations.
 
-Until then, call it a rehearsal and not a trusted pilot.
+Until then, call it a rehearsal and not a trusted pilot. [trusted-verifier.md](trusted-verifier.md) describes a setup that would meet all four.

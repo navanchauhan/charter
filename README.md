@@ -53,7 +53,7 @@ To see a rejection, edit `$demo/work/checks/observe.py` and run the check again 
 
 - [Adopt an existing project](docs/adoption.md) without rewriting its docs or tests.
 - [Rebuild a project](docs/rebuild.md) in any language from its intent and spec, without its source.
-- [Standing requirements](templates) are blank templates that any project can fill in.
+- [Templates](docs/templates.md) are blank standing requirements and working agreements that any project can fill in.
 
 ## Permissions
 
@@ -68,7 +68,7 @@ To see a rejection, edit `$demo/work/checks/observe.py` and run the check again 
 
 ## What it does not protect against
 
-- **Hostile code.** By default, checks can use the network and your files. `--isolation sandbox` blocks that, on macOS only. Charter tests the sandbox before each use, and refuses to continue if it does not hold. It is not a virtual machine: it does not limit CPU, memory or disk, or protect against flaws in the operating system.
+- **Hostile code.** By default, checks can use the network and your files. `--isolation sandbox` blocks that, on macOS only. Charter tests the sandbox before each use, and refuses to continue if it does not hold. `--isolation vm` runs each check in a [throwaway virtual machine](docs/trusted-verifier.md) instead, but is early and not accepted for release. The sandbox is not a virtual machine: it does not limit CPU, memory or disk, or protect against flaws in the operating system.
 - **Weak checks.** Charter proves that the pinned checks passed, not that they were good ones. A check should run the program from outside, as the example does. Code imported into the check's own process can make it pass.
 - **A shared account.** Receipts can be signed with `--key` and verified with `--signers`. That means nothing if the agent can read the key. Keep the key, order digest and signers file where the agent cannot reach them.
 - **Skips inside a test runner.** Charter only sees an exit code. A runner that skips tests and exits with 0 counts as passed, so make it exit with 77 instead.

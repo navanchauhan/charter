@@ -94,9 +94,10 @@ A tree is a folder, or `REPOSITORY@COMMIT` with the full commit id. A commit is 
 | --- | --- |
 | `local` (default) | A fresh copy for each check and a reduced environment. Nothing is enforced. |
 | `sandbox` | The operating system also makes the copy read-only, blocks the network, and hides files outside system and tool folders. Only `HOME` and `TMPDIR` are writable, and fixtures may use Unix sockets inside them. |
+| `vm` | Each check runs in a new virtual machine with no network except its own local TCP. Builds use the sandbox. See [trusted-verifier.md](trusted-verifier.md). |
 
 Before using the sandbox, Charter tries forbidden actions with and without it, and refuses to continue unless they work without it and fail with it. `charter probe` shows the result.
-Local TCP is not supported in sandbox mode, not even between a check and its own fixture. The sandbox cannot stop a program that listens on every interface from being reached by other machines. Use a Unix socket in `$TMPDIR`. A fixture that needs TCP needs a virtual machine or a separate network namespace, which Charter does not provide yet.
+Local TCP is not supported in sandbox mode, not even between a check and its own fixture. The sandbox cannot stop a program that listens on every interface from being reached by other machines. Use a Unix socket in `$TMPDIR`. A fixture that needs TCP needs `vm` mode.
 
 Sandbox mode needs macOS. `--allow-read` adds a folder that checks may read, and is recorded in the receipt.
 
