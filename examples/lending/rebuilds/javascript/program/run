@@ -1,0 +1,100 @@
+#!/usr/bin/env node
+'use strict';
+
+const LF = 0x0a;
+const CR = 0x0d;
+
+class LogError extends Error {}
+
+function fail(message) {
+  process.exitCode = 2;
+  process.stderr.write(message + '\n');
+}
+
+// Only spaces and tabs are dropped; String.trim() would remove more.
+function trim(text) {
+  return text.replace(/^[ \t]+/, '').replace(/(?<![ \t])[ \t]+$/, '');
+}
+
+function* splitLines(bytes) {
+  let start = 0;
+  while (start < bytes.length) {
+    const lf = bytes.indexOf(LF, start);
+    let end = lf === -1 ? bytes.length : lf;
+    const next = lf === -1 ? bytes.length : lf + 1;
+    if (lf > start && bytes[lf - 1] === CR) end -= 1;
+    yield bytes.subarray(start, end);
+    start = next;
+  }
+}
+
+// Returns null for an ignored line, undefined for an unreadable one.
+function parseLine(bytes, decoder) {
+  let line;
+  try {
+    line = trim(decoder.decode(bytes));
+  } catch {
+    return undefined;
+  }
+  if (line === '' || line.startsWith('#')) return null;
+
+  const fields = line.split(line.includes(',') ? ',' : ';').map(trim);
+  if (fields.includes('')) return undefined;
+  const [event, item, person] = fields;
+  if (event === 'out' && fields.length === 3) return { event, item, person };
+  if (event === 'in' && fields.length === 2) return { event, item };
+  return undefined;
+}
+
+function readLog(bytes) {
+  const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+  const out = new Map();
+  let number = 0;
+  for (const raw of splitLines(bytes)) {
+    number += 1;
+    const entry = parseLine(raw, decoder);
+    if (entry === null) continue;
+    if (entry === undefined) throw new LogError(`line ${number}: cannot read`);
+    const { event, item, person } = entry;
+    if (event === 'out') {
+      if (out.has(item)) throw new LogError(`line ${number}: ${item} is already out`);
+      out.set(item, person);
+    } else if (!out.delete(item)) {
+      throw new LogError(`line ${number}: ${item} is not out`);
+    }
+  }
+  // UTF-8 byte order is code point order; default string order is not.
+  return [...out]
+    .map(([item, person]) => ({ item, person, key: Buffer.from(item) }))
+    .sort((a, b) => Buffer.compare(a.key, b.key))
+    .map(({ item, person }) => ({ item, person }));
+}
+
+function formatText(entries) {
+  if (entries.length === 0) return 'Nothing is out.\n';
+  const lengths = entries.map(({ item }) => [...item].length);
+  const width = lengths.reduce((a, b) => Math.max(a, b), 0);
+  return entries
+    .map(({ item, person }, i) => `${item}${' '.repeat(width - lengths[i])}  ${person}\n`)
+    .join('');
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const json = args.length === 1 && args[0] === '--json';
+  if (args.length > 0 && !json) return fail('usage: run [--json]');
+
+  const chunks = [];
+  for await (const chunk of process.stdin) chunks.push(chunk);
+
+  let entries;
+  try {
+    entries = readLog(Buffer.concat(chunks));
+  } catch (error) {
+    if (error instanceof LogError) return fail(error.message);
+    throw error;
+  }
+  process.stdout.write(json ? JSON.stringify(entries) + '\n' : formatText(entries));
+}
+
+main();

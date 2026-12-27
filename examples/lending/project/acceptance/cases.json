@@ -1,0 +1,196 @@
+{
+  "text": [
+    {
+      "name": "aligned and sorted",
+      "log": "out,saw,Mina\nout,Zip ties,Bo\nout,awl,Cy\n",
+      "text": "Zip ties  Bo\nawl       Cy\nsaw       Mina\n"
+    },
+    {
+      "name": "returned items are gone",
+      "log": "out,saw,Mina\nout,awl,Cy\nin,saw\n",
+      "text": "awl  Cy\n"
+    },
+    {
+      "name": "taken again by someone else",
+      "log": "out,saw,Mina\nin,saw\nout,saw,Bo\n",
+      "text": "saw  Bo\n"
+    },
+    {
+      "name": "nothing out",
+      "log": "out,saw,Mina\nin,saw\n",
+      "text": "Nothing is out.\n"
+    },
+    {
+      "name": "empty log",
+      "log": "",
+      "text": "Nothing is out.\n"
+    },
+    {
+      "name": "width ignores returned items",
+      "log": "out,very long item name,Mina\nout,awl,Cy\nin,very long item name\n",
+      "text": "awl  Cy\n"
+    },
+    {
+      "name": "width in code points",
+      "log": "out,\u00e9tau,Mina\nout,\ud83d\udd27,Bo\nout,abc,Cy\n",
+      "text": "abc   Cy\n\u00e9tau  Mina\n\ud83d\udd27     Bo\n"
+    },
+    {
+      "name": "order beyond the basic plane",
+      "log": "out,\ud83d\udd27,Bo\nout,\uff21,Cy\n",
+      "text": "\uff21  Cy\n\ud83d\udd27  Bo\n"
+    }
+  ],
+  "json": [
+    {
+      "name": "entries in order",
+      "args": [
+        "--json"
+      ],
+      "log": "out,saw,Mina\nout,Awl,Cy\n",
+      "json": [
+        {
+          "item": "Awl",
+          "person": "Cy"
+        },
+        {
+          "item": "saw",
+          "person": "Mina"
+        }
+      ]
+    },
+    {
+      "name": "quotes and backslashes",
+      "args": [
+        "--json"
+      ],
+      "log": "out,the \"big\" saw,A\\B\n",
+      "json": [
+        {
+          "item": "the \"big\" saw",
+          "person": "A\\B"
+        }
+      ]
+    },
+    {
+      "name": "empty",
+      "args": [
+        "--json"
+      ],
+      "log": "# none\n",
+      "json": []
+    }
+  ],
+  "format": [
+    {
+      "name": "comments, blanks and spacing",
+      "log": "  # note\n\n \t \nout ,\tbig  saw , Mina \n",
+      "text": "big  saw  Mina\n"
+    },
+    {
+      "name": "CRLF and no final line ending",
+      "log": "out,saw,Mina\r\nout,awl,Cy",
+      "text": "awl  Cy\nsaw  Mina\n"
+    },
+    {
+      "name": "names are case sensitive",
+      "log": "out,saw,Mina\nout,Saw,Bo\n",
+      "text": "Saw  Bo\nsaw  Mina\n"
+    },
+    {
+      "name": "hash inside a line",
+      "log": "out,#4 screws,Mina\n",
+      "text": "#4 screws  Mina\n"
+    }
+  ],
+  "older-logs": [
+    {
+      "name": "semicolons mixed with commas",
+      "log": "out;saw;Mina\nout,awl,Cy\nin;awl\n",
+      "text": "saw  Mina\n"
+    },
+    {
+      "name": "semicolon is ordinary beside a comma",
+      "log": "out,nuts; bolts,Mina\n",
+      "text": "nuts; bolts  Mina\n"
+    }
+  ],
+  "errors": [
+    {
+      "name": "already out",
+      "log": "out,saw,Mina\n\n# note\nout,saw,Bo\n",
+      "error": "line 4: saw is already out"
+    },
+    {
+      "name": "not out",
+      "log": "in,saw\n",
+      "error": "line 1: saw is not out"
+    },
+    {
+      "name": "returned twice",
+      "log": "out,saw,Mina\nin,saw\nin,saw\n",
+      "error": "line 3: saw is not out"
+    },
+    {
+      "name": "unknown event",
+      "log": "lost,saw\n",
+      "error": "line 1: cannot read"
+    },
+    {
+      "name": "uppercase event",
+      "log": "OUT,saw,Mina\n",
+      "error": "line 1: cannot read"
+    },
+    {
+      "name": "empty name",
+      "log": "out, ,Mina\n",
+      "error": "line 1: cannot read"
+    },
+    {
+      "name": "too many fields",
+      "log": "out,saw,Mina,Bo\n",
+      "error": "line 1: cannot read"
+    },
+    {
+      "name": "too few fields",
+      "log": "out,saw\n",
+      "error": "line 1: cannot read"
+    },
+    {
+      "name": "invalid UTF-8",
+      "log": "out,saw,Mina\n",
+      "append_hex": "6f75742cff2c426f0a",
+      "error": "line 2: cannot read"
+    },
+    {
+      "name": "only the first error",
+      "log": "out,saw,Mina\nin,awl\nnonsense\n",
+      "error": "line 2: awl is not out"
+    },
+    {
+      "name": "error with --json",
+      "args": [
+        "--json"
+      ],
+      "log": "in,saw\n",
+      "error": "line 1: saw is not out"
+    },
+    {
+      "name": "unknown argument wins over a bad log",
+      "args": [
+        "--xml"
+      ],
+      "log": "nonsense\n",
+      "error": "usage: run [--json]"
+    },
+    {
+      "name": "extra argument",
+      "args": [
+        "--json",
+        "--json"
+      ],
+      "log": "",
+      "error": "usage: run [--json]"
+    }
+  ]
+}

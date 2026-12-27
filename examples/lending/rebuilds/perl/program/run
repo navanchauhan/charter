@@ -1,0 +1,70 @@
+#!/usr/bin/perl
+# Reads a lending log on standard input and prints what is currently out.
+use strict;
+use warnings;
+use Encode ();
+
+binmode STDIN,  ':raw';
+binmode STDOUT, ':raw';
+binmode STDERR, ':raw';
+
+sub fail {
+    my ($message) = @_;
+    print STDERR Encode::encode('UTF-8', $message), "\n";
+    exit 2;
+}
+
+sub json_string {
+    my ($text) = @_;
+    $text =~ s/(["\\])/\\$1/g;
+    $text =~ s/([\x00-\x1f\x7f])/sprintf '\\u%04x', ord $1/ge;
+    return qq("$text");
+}
+
+fail('usage: run [--json]') if @ARGV > 1 or (@ARGV and $ARGV[0] ne '--json');
+my $json = @ARGV;
+
+my %out;    # item => person
+my $number = 0;
+local $/ = "\n";
+while (defined(my $bytes = <STDIN>)) {
+    $number++;
+    $bytes =~ s/\r?\n\z//;
+    my $line = eval { Encode::decode('UTF-8', $bytes, Encode::FB_CROAK) };
+    fail("line $number: cannot read") unless defined $line;
+    next if $line =~ /\A[ \t]*(?:#|\z)/;
+
+    # Older logs use ';', but only on lines without any comma.
+    my @fields = split($line =~ /,/ ? qr/,/ : qr/;/, $line, -1);
+    s/\A[ \t]+//, s/[ \t]+\z// for @fields;
+    my ($event, $item, $person) = @fields;
+    my $expected = $event eq 'out' ? 3 : $event eq 'in' ? 2 : 0;
+    fail("line $number: cannot read")
+        if @fields != $expected or grep { $_ eq '' } @fields;
+
+    if ($event eq 'out') {
+        fail("line $number: $item is already out") if exists $out{$item};
+        $out{$item} = $person;
+    }
+    else {
+        fail("line $number: $item is not out") unless exists $out{$item};
+        delete $out{$item};
+    }
+}
+
+my @items = sort { $a cmp $b } keys %out;
+my $text;
+if ($json) {
+    $text = '[' . join(', ', map {
+        '{"item": ' . json_string($_) . ', "person": ' . json_string($out{$_}) . '}'
+    } @items) . "]\n";
+}
+elsif (!@items) {
+    $text = "Nothing is out.\n";
+}
+else {
+    my $width = 0;
+    for (@items) { $width = length if length > $width }
+    $text = join '', map { $_ . ' ' x ($width - length) . "  $out{$_}\n" } @items;
+}
+print STDOUT Encode::encode('UTF-8', $text);

@@ -1,6 +1,6 @@
 """Run the tests behind Charter's guarantees.
 
-With test names, run just those: this is how spec.json calls it, once per guarantee.
+With test names, run just those tests: this is how spec.json calls it, once per guarantee.
 Without arguments, run every guarantee in spec.json and print one line for each.
 
 Exit codes follow the contract: 0 passed, 77 something was skipped, 1 anything else.
@@ -15,8 +15,13 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
 
 
+def full(name: str) -> str:
+    """Class.test is short for test_charter.Class.test."""
+    return name if name.count(".") == 2 else f"test_charter.{name}"
+
+
 def run(names: list[str]) -> int:
-    suite = unittest.defaultTestLoader.loadTestsFromNames([f"test_charter.{n}" for n in names])
+    suite = unittest.defaultTestLoader.loadTestsFromNames(map(full, names))
     result = unittest.TextTestRunner(verbosity=0).run(suite)
     if not result.wasSuccessful() or result.testsRun != len(names):
         return 1

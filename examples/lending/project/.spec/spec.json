@@ -1,0 +1,100 @@
+{
+  "charter": "charter/spec/v0",
+  "id": "lending-log",
+  "intent": "People who share a cupboard can see what is out and who has it, or exactly which line of the log is wrong.",
+  "behaviors": [
+    {
+      "id": "text",
+      "observable": "It prints what is out as an aligned table in item order, or says that nothing is out.",
+      "check": "text"
+    },
+    {
+      "id": "json",
+      "observable": "With --json it prints the same information as a JSON array.",
+      "check": "json"
+    },
+    {
+      "id": "format",
+      "observable": "Comments, blank lines, spacing and line endings in the log are handled as described.",
+      "check": "format"
+    },
+    {
+      "id": "older-logs",
+      "observable": "Older logs separated by semicolons still work, and can be mixed with new lines.",
+      "check": "older-logs"
+    },
+    {
+      "id": "errors",
+      "observable": "A log that does not add up, or a wrong argument, gives one exact error line, no output and exit code 2.",
+      "check": "errors"
+    }
+  ],
+  "checks": [
+    {
+      "id": "text",
+      "argv": [
+        "python3",
+        "acceptance/run.py",
+        "text"
+      ],
+      "files": [
+        "acceptance/run.py",
+        "acceptance/cases.json"
+      ],
+      "timeout_s": 60
+    },
+    {
+      "id": "json",
+      "argv": [
+        "python3",
+        "acceptance/run.py",
+        "json"
+      ],
+      "files": [
+        "acceptance/run.py",
+        "acceptance/cases.json"
+      ],
+      "timeout_s": 60
+    },
+    {
+      "id": "format",
+      "argv": [
+        "python3",
+        "acceptance/run.py",
+        "format"
+      ],
+      "files": [
+        "acceptance/run.py",
+        "acceptance/cases.json"
+      ],
+      "timeout_s": 60
+    },
+    {
+      "id": "older-logs",
+      "argv": [
+        "python3",
+        "acceptance/run.py",
+        "older-logs"
+      ],
+      "files": [
+        "acceptance/run.py",
+        "acceptance/cases.json"
+      ],
+      "timeout_s": 60
+    },
+    {
+      "id": "errors",
+      "argv": [
+        "python3",
+        "acceptance/run.py",
+        "errors"
+      ],
+      "files": [
+        "acceptance/run.py",
+        "acceptance/cases.json"
+      ],
+      "timeout_s": 60
+    }
+  ],
+  "open_questions": []
+}

@@ -42,11 +42,18 @@ EOF
 # Judge it, then ask whether it may go to review.
 charter check "$demo/order.json" --digest "$digest" --base $example/base \
   --candidate "$demo/work" --claim "$demo/claim.json" --receipt "$demo/receipt.json"
-charter gate review "$demo/order.json" "$demo/receipt.json" --digest "$digest"
+charter gate review "$demo/order.json" "$demo/receipt.json" --digest "$digest" \
+  --candidate "$demo/work"
 ```
 
 The check prints `accepted` and the receipt's digest. The gate prints `review permitted`.
 To see a rejection, edit `$demo/work/checks/observe.py` and run the check again with a new receipt path.
+
+## Use it on your own project
+
+- [Adopt an existing project](docs/adoption.md) without rewriting its docs or tests.
+- [Rebuild a project](docs/rebuild.md) in any language from its intent and spec, without its source.
+- [Standing requirements](templates) are blank templates that any project can fill in.
 
 ## Permissions
 
@@ -55,15 +62,15 @@ To see a rejection, edit `$demo/work/checks/observe.py` and run the check again 
 | Edit | `--edit PATH`, for each path or `DIR/**` | None |
 | Run | `--run CHECK`, for each check | None |
 | Review | An accepted receipt | Allowed once accepted |
-| Release | `--release explicit` on the order, **and** a later authorization naming the exact receipt | Off |
+| Release | `--release explicit` on the order, **and** a signed authorization for that exact receipt, which must itself be signed and come from sandboxed checks of exact commits | Off |
 
 `charter gate` only answers whether a step is permitted. It never performs the step.
 
 ## What it does not protect against
 
-- **Hostile code.** Checks run in a temporary copy with a reduced environment, not in a sandbox. They can still use the network and read your files. Use a container or virtual machine for code you do not trust.
+- **Hostile code.** By default, checks can use the network and your files. `--isolation sandbox` blocks that, on macOS only. Charter tests the sandbox before each use, and refuses to continue if it does not hold. It is not a virtual machine: it does not limit CPU, memory or disk, or protect against flaws in the operating system.
 - **Weak checks.** Charter proves that the pinned checks passed, not that they were good ones. A check should run the program from outside, as the example does. Code imported into the check's own process can make it pass.
-- **Forged documents.** Receipts and authorizations are not signed, and `authorized_by` is not verified. The digest, base tree, receipts and authorizations must be kept where the agent cannot write.
+- **A shared account.** Receipts can be signed with `--key` and verified with `--signers`. That means nothing if the agent can read the key. Keep the key, order digest and signers file where the agent cannot reach them.
 - **Skips inside a test runner.** Charter only sees an exit code. A runner that skips tests and exits with 0 counts as passed, so make it exit with 77 instead.
 
 The document formats, verdicts and exit codes are in [docs/contract.md](docs/contract.md).
@@ -75,7 +82,7 @@ Charter describes itself in its own format:
 - [.humans/product.md](.humans/product.md) says what it is for. The [constitution](.humans/constitution.md) and [rulings](.humans/rulings.md) sit beside it.
 - [.spec/spec.json](.spec/spec.json) lists what v0 guarantees, and names the tests behind each guarantee.
 - [.spec/gaps.md](.spec/gaps.md) lists what it does not guarantee.
-- [.spec/bootstrap.md](.spec/bootstrap.md) explains why v0 came before its spec, and what that leaves unproven.
+- [.spec/bootstrap.md](.spec/bootstrap.md) explains why v0 came before its spec. [.spec/adoption-and-rebuild.md](.spec/adoption-and-rebuild.md) records the first change made under an order.
 
 ```sh
 # One line for each guarantee

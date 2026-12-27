@@ -15,7 +15,7 @@ Written by a person, or with their agreement.
 | `id` | Short name for the work |
 | `intent` | What should be true, and for whom |
 | `behaviors` | List of `id`, `observable` (what an outsider would see) and `check` (the id of the check that shows it) |
-| `checks` | List of `id`, `argv`, `files` (every file that does the judging) and `timeout_s` |
+| `checks` | List of `id`, `argv`, `files` (every file that does the judging; may be empty if the check uses an oracle) and `timeout_s` |
 | `open_questions` | Questions only a person can answer |
 
 An empty intent, observable or check, or any open question, stops the work. `lint` and `order` print the questions and exit with 3.
@@ -31,7 +31,11 @@ Written by `charter order`. It contains the whole `spec`, plus:
 | --- | --- |
 | `permissions` | `edit` paths, `run` check ids, and `release` (`off` or `explicit`) |
 | `base` | Mode and digest of every file in the starting tree |
+| `base_commit` | Commit it was read from, or empty for a folder |
 | `baseline` | Result of each check on the starting tree |
+| `oracle` | Commit and digest of the [oracle](#oracle), or empty |
+| `build` | The whole [build step](#build-step-charterbuildv0), or empty |
+| `ratchet` | Digest of the [ratchet record](#ratchet-charterratchetv0) it follows, or empty |
 
 An order is refused when:
 
@@ -47,19 +51,20 @@ The claim is compared with the files. It is never used as evidence that the work
 
 ## Receipt: `charter/receipt/v0`
 
-Written by `charter check`. It records the order digest, the claim's result, digests of both trees, the changed files, any violations and one status per check.
+Written by `charter check`. It records the order digest, the claim's digest and result, the commits and digests of both trees, the changed files, any violations, one status per check, the oracle, the build result and the isolation used.
+It holds no dates, so judging the same inputs again gives the same bytes. `charter replay` requires that.
 
 | Check status | Meaning |
 | --- | --- |
 | `passed`, `failed` | It ran and gave a result |
 | `skipped` | It did not run, or it said that it skipped |
-| `unavailable` | It could not be started |
+| `unavailable` | It could not be started, or exited with 126 or 127, the shell's codes for that |
 | `timed_out` | It gave no result in time |
 
 | Verdict | Meaning | Exit code |
 | --- | --- | --- |
 | `accepted` | No violations, and every check passed | 0 |
-| `rejected` | A violation, or a failed check | 1 |
+| `rejected` | A violation, a failed build or a failed check | 1 |
 | `incomplete` | Nothing failed, but at least one check gave no result | 4 |
 | `no_change` | The claim said nothing changed, and nothing did | 5 |
 
@@ -72,28 +77,99 @@ These are violations:
 
 Checks do not run once a violation is found. They are recorded as skipped.
 
-No receipt is written if the order digest or base tree does not match (exit code 1), or if a document is malformed (exit code 2).
+No receipt is written if the order digest, base tree, base commit or oracle does not match (exit code 1), or if a document is malformed (exit code 2).
 
 `.git` and `__pycache__` are not compared, and are not copied to where checks run. A receipt lists any found in the candidate under `ignored`.
-Symlinks and special files are not supported.
+Symlinks, submodules and special files are not supported.
 
 Receipts leave out check output, because it can contain private data. Output from checks that did not pass goes to stderr.
 
+## Trees and commits
+
+A tree is a folder, or `REPOSITORY@COMMIT` with the full commit id. A commit is read straight from the repository's objects, so uncommitted files, replacement objects and user settings have no effect.
+
+## Isolation
+
+| Mode | What it does |
+| --- | --- |
+| `local` (default) | A fresh copy for each check and a reduced environment. Nothing is enforced. |
+| `sandbox` | The operating system also makes the copy read-only, blocks the network, and hides files outside system and tool folders. Only `HOME` and `TMPDIR` are writable, and fixtures may use Unix sockets inside them. |
+
+Before using the sandbox, Charter tries forbidden actions with and without it, and refuses to continue unless they work without it and fail with it. `charter probe` shows the result.
+Local TCP is not supported in sandbox mode, not even between a check and its own fixture. The sandbox cannot stop a program that listens on every interface from being reached by other machines. Use a Unix socket in `$TMPDIR`. A fixture that needs TCP needs a virtual machine or a separate network namespace, which Charter does not provide yet.
+
+Sandbox mode needs macOS. `--allow-read` adds a folder that checks may read, and is recorded in the receipt.
+
+## Oracle
+
+An oracle is a tree of checks kept outside the project, given with `--oracle TREE`. In a check's `argv`, `{oracle}` stands for its folder.
+The order pins its content. `check` refuses a different one, and needs `--oracle` again because the order holds only the digest.
+The work cannot include or edit an oracle. While it runs, it could still read one.
+
+## Build step: `charter/build/v0`
+
+```json
+{"charter": "charter/build/v0", "argv": ["sh", "build.sh"], "timeout_s": 600}
+```
+
+Given to `order` or `adopt` with `--build`. It runs once per tree, in its own copy of the project, with the same isolation as the checks. Whatever it writes to `$CHARTER_OUT` becomes a read-only folder that checks refer to as `{build}`. Everything else it writes is thrown away.
+
+The receipt records the digest of those files as `artifact`. If the build fails, the checks are `unavailable` and the work is rejected. At the start of an order, a failed build means that the baseline is unknown, so no order is issued.
+
+Builds are offline in sandbox mode. Dependencies must be in the project, or in a cache folder given with `--allow-read`. That folder is read-only, and its path is recorded but its content is not. Paths that expose the home folder or the signing key are refused.
+`charter replay` needs a build that gives the same bytes each time.
+
+## Ratchet: `charter/ratchet/v0`
+
+Written by `charter ratchet OLD NEW --from TREE --to TREE --scope PATH`. It records a stage that changes only the spec and checks. It is refused if:
+
+- anything outside `--scope` changed
+- it adds no behavior
+- an existing intent, behavior, check, check file or oracle file was changed or removed
+
+A person can allow one of those last changes with `--exception NAME=REASON`, using the name from the refusal. The record keeps the reason.
+If the old spec uses an oracle, also give `--from-oracle` and `--to-oracle`.
+
+`charter order --after RECORD` requires the order to start from exactly the tree, spec and oracle that the stage ended with.
+
+## Signatures
+
+`check`, `adopt` and `ratchet` accept `--key`, and write a signature next to the document, with `.sig` added to its name. Signatures are made and verified by OpenSSH's `ssh-keygen -Y`, with the document's format as the namespace: `charter-receipt-v0`, `charter-adoption-v0`, `charter-ratchet-v0` or `charter-authorization-v0`.
+
+`--signers` takes an OpenSSH allowed-signers file. List each key once, and limit it to what it may sign:
+
+```text
+verifier namespaces="charter-receipt-v0,charter-adoption-v0" ssh-ed25519 AAAA...
+owner namespaces="charter-authorization-v0" ssh-ed25519 AAAA...
+```
+
 ## Authorization: `charter/authorization/v0`
 
-Written by a person after reading a receipt.
+Written by `charter authorize`, run by a person after reading a receipt. It is always signed.
 
 ```json
 {
   "charter": "charter/authorization/v0",
   "action": "release",
   "receipt": "sha256:...",
-  "authorized_by": "name of the person"
+  "authorized_by": "name of the signer"
 }
 ```
 
 ## Gate
 
-`charter gate review` needs an accepted receipt for the order.
-`charter gate release` also needs `release` set to `explicit` in the order, and an authorization naming that exact receipt.
-Both exit with 0 if permitted and 1 if not.
+`charter gate review` needs an accepted receipt for the order and for the exact `--candidate` given. With `--signers`, the receipt must also be signed by a listed key.
+
+`charter gate release` also needs all of these:
+
+- `release` set to `explicit` in the order
+- `--signers`, and a receipt signed by a listed key
+- a receipt from sandbox mode, for exact commits
+- an authorization for that receipt, signed by the person it names, who is not the receipt's signer
+
+Both exit with 0 if permitted, 1 if not, and 2 if a document is malformed.
+
+## Other documents
+
+`charter/adoption/v0` is described in [adoption.md](adoption.md), and `charter/reconstruction/v0` in [rebuild.md](rebuild.md).
+`charter/inventory/v0` and `charter/package/v0` are output only.

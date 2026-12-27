@@ -82,7 +82,7 @@ class CharterTest(unittest.TestCase):
 
     def gate(self, action, *extra):
         return self.charter("gate", action, self.dir / "order.json", self.receipt,
-                            "--digest", self.digest, *extra)[0]
+                            "--digest", self.digest, "--candidate", self.work, *extra)[0]
 
 
 class Intent(CharterTest):
@@ -179,7 +179,8 @@ class Work(CharterTest):
         self.assertEqual(receipt["verdict"], "accepted")
         self.assertEqual(receipt["changed"], {"slugify.py": "modified"})
         self.assertEqual(self.statuses(), {"lowercase": "passed", "separators": "passed"})
-        self.assertIn("Not an operating-system sandbox", receipt["isolation"])
+        self.assertEqual(receipt["isolation"]["mode"], "local")
+        self.assertIn("Not isolated", receipt["isolation"]["note"])
 
     def test_wrong_work_is_rejected_by_the_checks(self):
         (self.work / "slugify.py").write_text("print('hello')\n")
@@ -317,6 +318,13 @@ class CheckResults(CharterTest):
             self.assertEqual(self.check(), 4)
         self.assertEqual(self.statuses()["separators"], "unavailable")
 
+    def test_shell_could_not_run_codes_are_not_a_result(self):
+        for code in (126, 127):
+            with self.subTest(code):
+                (self.dir / "order.json").unlink(missing_ok=True)
+                self.assertEqual(self.judge(f"raise SystemExit({code})\n"), 4)
+                self.assertEqual(self.statuses()["separators"], "unavailable")
+
     def test_checks_do_not_see_the_callers_environment(self):
         code = "import os\nraise SystemExit('CHARTER_TEST_SECRET' in os.environ)\n"
         with mock.patch.dict(os.environ, CHARTER_TEST_SECRET="synthetic"):
@@ -335,11 +343,10 @@ class Gates(CharterTest):
         self.solve()
         self.assertEqual(self.check(), 0, self.err)
 
-    def authorization(self, **changes):
+    def authorization(self):
         return self.save("authorization.json", {
             "charter": "charter/authorization/v0", "action": "release",
-            "receipt": sha256(self.receipt), "authorized_by": "Example Person",
-            **changes})
+            "receipt": sha256(self.receipt), "authorized_by": "Example Person"})
 
     def test_accepted_work_may_go_to_review_but_not_release(self):
         self.accept()
@@ -351,19 +358,17 @@ class Gates(CharterTest):
         self.accept()
         self.assertEqual(self.gate("release", "--authorization", self.authorization()), 1)
 
-    def test_release_needs_both_the_order_and_an_authorization(self):
+    def test_release_is_refused_without_a_verified_signature(self):
         self.accept("--release", "explicit")
-        self.assertEqual(self.gate("release"), 1)
-        self.assertIn("separate authorization", self.err)
-        self.assertEqual(self.gate("release", "--authorization", self.authorization()), 0)
+        self.assertEqual(self.gate("release", "--authorization", self.authorization()), 1)
+        self.assertIn("release needs a signed receipt", self.err)
 
-    def test_authorization_must_match_action_and_receipt(self):
-        self.accept("--release", "explicit")
-        for changes, code in (({"receipt": "sha256:0"}, 1), ({"action": "review"}, 1),
-                              ({"authorized_by": " "}, 2)):
-            with self.subTest(changes):
-                path = self.authorization(**changes)
-                self.assertEqual(self.gate("release", "--authorization", path), code)
+    def test_receipt_does_not_open_the_gate_for_later_edits(self):
+        self.accept()
+        with (self.work / "slugify.py").open("a") as file:
+            file.write("# edited after the check\n")
+        self.assertEqual(self.gate("review"), 1)
+        self.assertIn("different work", self.err)
 
     def test_receipt_for_another_order_does_not_open_the_gate(self):
         self.accept()

@@ -6,6 +6,8 @@
 - **Release is off by default.** Accepted work may go to review and no further.
 - **There is no license until the owner chooses one.** Public source is not permission to reuse it.
 - **Charter follows its own method.** It keeps its intent and spec in this repository.
+- **Next goals:** adopt existing projects, then make projects rebuildable in any language from intent and spec alone.
+- **Standing requirements hold no project details.** Those go in each project's own answers.
 
 ## Proposed, waiting for the owner
 
@@ -14,5 +16,5 @@
 ## Open questions
 
 - Who keeps the order digest, starting files, receipts and authorizations, and where, so that the agent cannot write to them?
-- Who may authorize a release, and how is that person identified?
+- Whose keys may sign receipts, and whose may authorize a release?
 - Which license, if any?

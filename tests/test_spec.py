@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC = json.loads((ROOT / ".spec" / "spec.json").read_text())
-PARTS = (".spec", "README.md", "docs", "examples", "src", "tests")
+PARTS = (".spec", "README.md", "docs", "examples", "src", "templates", "tests")
 GUARD = 'elif not docs.in_scope(path, permissions["edit"]):'
 
 
@@ -42,22 +42,27 @@ class OwnSpec(unittest.TestCase):
                 if isinstance(item, unittest.TestSuite):
                     yield from names(item)
                 else:
-                    yield item.id().removeprefix("test_charter.")
+                    yield item.id()
 
-        loader = unittest.TestLoader()
-        tests = sorted(names(loader.discover(str(ROOT / "tests"), pattern="test_charter.py")))
-        mapped = sorted(name for check in SPEC["checks"] for name in check["argv"][2:])
+        suite = unittest.TestLoader().discover(str(ROOT / "tests"))
+        tests = sorted(name for name in names(suite) if not name.startswith("test_spec."))
+        mapped = sorted(
+            name if name.count(".") == 2 else f"test_charter.{name}"
+            for check in SPEC["checks"] for name in check["argv"][2:])
         self.assertEqual(mapped, tests)
 
     def test_a_missing_or_skipped_test_does_not_count_as_passed(self):
-        self.assertEqual(python(".spec/verify.py", "Intent.test_no_such_test").returncode, 1)
+        missing = python(".spec/verify.py", "test_charter.Intent.test_no_such_test")
+        self.assertEqual(missing.returncode, 1)
         with tempfile.TemporaryDirectory() as temp:
             project = Path(temp, "project")
             copy_project(project)
             path = project / "tests/test_charter.py"
             path.write_text(path.read_text().replace(
-                "    def test_complete_spec", "    @unittest.skip('synthetic')\n    def test_complete_spec"))
-            result = python(".spec/verify.py", "Intent.test_complete_spec_is_ready", cwd=project)
+                "    def test_complete_spec",
+                "    @unittest.skip('synthetic')\n    def test_complete_spec"))
+            result = python(
+                ".spec/verify.py", "test_charter.Intent.test_complete_spec_is_ready", cwd=project)
         self.assertEqual(result.returncode, 77, result.stderr)
 
 

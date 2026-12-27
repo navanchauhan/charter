@@ -1,6 +1,6 @@
 # Product intent
 
-**Status:** draft, written from the v0 README and contract. The project owner has not confirmed it yet.
+**Status:** draft, written from the v0 README and contract, then extended with the goals the owner set for adoption and rebuilding. The project owner has not confirmed it yet.
 
 ## Who it is for
 
@@ -13,6 +13,8 @@ People who hand work to an agent and are answerable for the result.
 - They can tell whether the result is what they asked for without relying on the agent's word.
 - The agent cannot make its own work easier to pass.
 - When something was not checked, they are told.
+- They can bring in a project that already exists without rewriting its documents or tests.
+- A project's intent and spec are enough to rebuild it in any language, without its source.
 - Letting an agent edit does not also let it run, release or approve anything.
 
 ## What it is not

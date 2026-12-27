@@ -11,4 +11,4 @@ These rules apply to changes to Charter itself. A person has to agree before one
 5. **Charter decides, people act.** Its commands do not start agents, open pull requests, publish or release.
 6. **Keep it public-safe.** Examples and tests use made-up data only.
 
-Rules 1 to 4 are partly backed by the tests in `.spec/spec.json`. Rules 5 and 6 have no automated check and depend on review.
+Rules 1 to 4 are partly backed by the tests in `.spec/spec.json`. Rules 5 and 6 have no complete automated check and depend on review.

@@ -1,0 +1,29 @@
+{
+  "charter": "charter/reconstruction/v0",
+  "id": "lending-log",
+  "given": [
+    ".humans/product.md",
+    ".spec/behavior.md",
+    "fixtures/**"
+  ],
+  "withheld": [
+    ".spec/spec.json",
+    "acceptance/**"
+  ],
+  "reference": [
+    "src/**"
+  ],
+  "interface": {
+    "api": ["A command, program/run, that takes no arguments or --json. It exits with 0 or 2."],
+    "data": ["Reads the log format in .spec/behavior.md from standard input. Stores nothing."],
+    "ui": ["A plain text table of what is out, as described in .spec/behavior.md."],
+    "errors": ["One line on standard error, nothing on standard output, and exit code 2."]
+  },
+  "visual_evidence": [
+    {"file": "fixtures/cupboard.txt", "shows": "Exactly what a person sees for fixtures/cupboard.log."}
+  ],
+  "compatibility": ["Logs in the older format, with semicolons, still work."],
+  "migrations": ["None: old and new lines can be mixed in one log, so nothing has to be converted."],
+  "non_goals": ["Editing the log.", "Due dates.", "Several copies of the same item."],
+  "open_decisions": ["Language, structure and libraries.", "Spacing and escaping in the JSON output."]
+}

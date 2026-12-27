@@ -1,0 +1,55 @@
+# Rebuilding a project without its source
+
+The aim is that someone who has never seen the source can rebuild a project, in any language, from its intent and spec.
+`charter export` prepares two folders:
+
+| Folder | Holds | For |
+| --- | --- | --- |
+| Package | The files listed as `given`, and `reconstruction.json` | Whoever rebuilds it |
+| Judge | The files listed as `given` and `withheld` | Whoever checks the result |
+
+Neither holds the source.
+
+```sh
+charter export plan.json spec.json --tree TREE --package package --judge judge
+```
+
+## Plan: `charter/reconstruction/v0`
+
+| Field | Meaning |
+| --- | --- |
+| `given` | Paths the rebuilder may see: intent, behavior, examples |
+| `withheld` | Paths only the judge may see: checks and their expected results |
+| `reference` | Paths of the current source, used only to look for leaks |
+| `interface` | `api`, `data`, `ui` and `errors`, as seen from outside |
+| `visual_evidence` | List of `file` (which must be given) and what it `shows` |
+| `compatibility`, `migrations`, `non_goals` | What to preserve, carry over and leave out |
+| `open_decisions` | What the rebuilder may decide |
+
+Paths are exact, or end in `/**`. An empty list is an unanswered question. If the answer is nothing, say so: `"None: it stores no data."`
+
+The export is refused if:
+
+- a question is unanswered
+- a path is in two lists
+- a check needs a file that is not exported, or uses neither a withheld file nor an oracle
+- an exported file is a copy of a source file, or shares a passage of three or more lines with one
+
+Files that match no list are left out. Files that are not text are named, because a person has to look at them.
+
+## Judging a rebuild
+
+The rebuilder supplies an executable at `program/run`, and anything else it needs under `program/`.
+The checks run that program and look only at what comes out.
+
+1. Issue an order with the judge folder as the base and `--edit 'program/**'`. Every check fails, because there is no program yet.
+2. Copy the judge folder, add the rebuilt `program/`, and check it against that order.
+3. Do the same with the original. If it fails, the checks or the spec are wrong.
+
+[examples/lending](../examples/lending) is a made-up program that was rebuilt this way in Perl and JavaScript.
+
+## What this does not show
+
+- **That the spec is complete.** Checks cover the cases someone thought of. When rebuilders have to guess, fix the spec.
+- **That nothing leaked.** The search finds copied text. It does not find source that was reworded, encoded or drawn in a picture.
+- **That a rebuild does not cheat while it is judged.** It runs next to the withheld checks and could read them. Read its source before accepting it.

@@ -32,4 +32,4 @@ Trying it with this spec gives exactly that refusal.
 
 ## When the exception ends
 
-It covers v0 only. From here, a change in behavior starts with a spec change and a failing check.
+It covers v0 only, up to commit `5da4362`. From there, a change in behavior starts with a spec change and a failing check.
