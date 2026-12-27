@@ -71,7 +71,7 @@ To see a rejection, edit `$demo/work/checks/observe.py` and run the check again 
 
 - **Hostile code.** By default, checks can use the network and your files. `--isolation sandbox` blocks that, on macOS only. Charter tests the sandbox before each use, and refuses to continue if it does not hold. `--isolation vm` runs each check in a [throwaway virtual machine](docs/trusted-verifier.md) instead, but is early and not accepted for release. The sandbox is not a virtual machine: it does not limit CPU, memory or disk, or protect against flaws in the operating system.
 - **Weak checks.** Charter proves that the pinned checks passed, not that they were good ones. A check should run the program from outside, as the example does. Code imported into the check's own process can make it pass.
-- **A shared account.** Receipts can be signed with `--key` and verified with `--signers`. That means nothing if the agent can read the key, and in local mode the program being judged can read it too. Keep the key, order digest and signers file where the agent cannot reach them.
+- **A shared account.** Receipts can be signed with `--key` and verified with `--signers`. That means nothing if the agent can read the key. Charter refuses to sign in local mode, where the work being judged could read it, but cannot tell who else can. Keep the key, order digest and signers file where the agent cannot reach them.
 - **Skips inside a test runner.** Charter only sees an exit code. A runner that skips tests and exits with 0 counts as passed, so make it exit with 77 instead.
 
 The document formats, verdicts and exit codes are in [docs/contract.md](docs/contract.md).

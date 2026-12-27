@@ -55,6 +55,24 @@ class Shared(LendingTest):
         (self.project / "src/schema.sql").write_text(TABLES)
         self.assertEqual(self.outcome(), 0, self.err)
 
+    def test_only_enforcing_foreign_keys_may_come_with_the_tables(self):
+        text = "PRAGMA foreign_keys = ON;\n" + TABLES
+        self.publish(text)
+        self.source.write_text(f'SCHEMA = """\n{text}"""\n\n\n{CODE}')
+        self.assertEqual(self.outcome(), 0, self.err)
+        for setting in ("foreign_keys = OFF", "foreign_keys = 1", "foreign_keys = 'ON'",
+                        "foreign_keys(ON)", "main.foreign_keys = ON", "foreign_keys",
+                        "journal_mode = WAL", "writable_schema = ON", "user_version = 3"):
+            with self.subTest(setting):
+                self.publish(f"PRAGMA {setting};\n" + TABLES)
+                self.assert_refused("may only hold table and index definitions")
+        for text in ("PRAGMA foreign_keys = ON;\n",
+                     TABLES.replace("(\n    item", "(\nPRAGMA foreign_keys = ON;\n    item"),
+                     TABLES + "PRAGMA foreign_keys = ON; SELECT 1;\n"):
+            with self.subTest(text):
+                self.publish(text)
+                self.assert_refused("may only hold table and index definitions")
+
     def test_undeclared_overlap_is_still_refused(self):
         self.publish(TABLES, declared=False)
         self.assert_refused("fixtures/schema.sql:1 repeats part of src/store.py")

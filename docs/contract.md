@@ -94,7 +94,7 @@ A tree is a folder, or `REPOSITORY@COMMIT` with the full commit id. A commit is 
 
 | Mode | What it does |
 | --- | --- |
-| `local` (default) | A fresh copy for each check and a reduced environment. Nothing is enforced. |
+| `local` (default) | A fresh copy for each check and a reduced environment. Nothing is enforced, so this is for unsigned rehearsals. |
 | `sandbox` | The operating system also makes the copy read-only, blocks the network, and hides files outside system and tool folders. Only `HOME` and `TMPDIR` are writable, and fixtures may use Unix sockets inside them. |
 | `vm` | Each check runs in a new virtual machine with no network except its own local TCP. Builds use the sandbox. See [trusted-verifier.md](trusted-verifier.md). |
 
@@ -146,6 +146,20 @@ verifier namespaces="charter-receipt-v0,charter-adoption-v0" ssh-ed25519 AAAA...
 owner namespaces="charter-authorization-v0" ssh-ed25519 AAAA...
 ```
 
+### Signing needs isolation
+
+`check` and `adopt` refuse `--key` in local mode, before anything runs. There, the work being judged could read the key and sign whatever it liked.
+A signed receipt from local mode opens no gate that is given `--signers`, and counts for no stage of a [graph](graph.md), even if someone signs it by hand.
+
+This changed after the first versions of v0. If you used `--key` without `--isolation`:
+
+- Add `--isolation sandbox` or `--isolation vm`, or leave out `--key` for a rehearsal.
+- Judge the work again if you need a signed receipt. An older one from local mode is refused.
+- Replace a key that was used in local mode if you do not trust everything that was judged with it.
+- Where no isolation is available, such as on Linux, nothing can be signed. Judge the work on a machine that has it.
+
+Charter only controls the key that it is given. An unsigned local run can still read a key that is left where this user can read it, and sandbox mode does not stop anything outside the sandbox from doing so. Keep the key under another account or on another machine.
+
 ## Authorization: `charter/authorization/v0`
 
 Written by `charter authorize`, run by a person after reading a receipt. It is always signed.
@@ -161,13 +175,13 @@ Written by `charter authorize`, run by a person after reading a receipt. It is a
 
 ## Gate
 
-`charter gate review` needs an accepted receipt for the order and for the exact `--candidate` given. With `--signers`, the receipt must also be signed by a listed key.
+`charter gate review` needs an accepted receipt for the order and for the exact `--candidate` given. With `--signers`, the receipt must also be signed by a listed key, and come from sandbox or `vm` mode.
 
 `charter gate release` also needs all of these:
 
 - `release` set to `explicit` in the order
 - `--signers`, and a receipt signed by a listed key
-- a receipt from sandbox mode, for exact commits
+- a receipt from sandbox mode, for exact commits, and the same for every stage underneath it in a graph
 - an authorization for that receipt, signed by the person it names, who is not the receipt's signer
 
 For a stage of a graph, both also need `--graph`, `--graph-digest`, `--evidence` and `--signers`, and check again everything the stage depends on.

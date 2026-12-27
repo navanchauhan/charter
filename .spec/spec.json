@@ -150,13 +150,18 @@
     },
     {
       "id": "shared-contracts",
-      "observable": "A published data contract may also appear in the source, if the plan names the exact file, its digest and a reason. Only table and index definitions are excused. Code, comments, queries and anything beside them are still refused.",
+      "observable": "A published data contract may also appear in the source, if the plan names the exact file, its digest and a reason. Only table and index definitions, and the exact line that turns foreign keys on, are excused. Code, comments, queries, other settings and anything beside them are still refused.",
       "check": "shared-contracts"
     },
     {
       "id": "work-graph",
       "observable": "Work can be split into stages that depend on each other. A stage gets an order only when everything it needs has a signed, accepted receipt, is contained in the starting commit, and still passes its unchanged checks there. The gate asks for that evidence again.",
       "check": "work-graph"
+    },
+    {
+      "id": "signing-needs-isolation",
+      "check": "signing-needs-isolation",
+      "observable": "A signing key is refused in local mode before anything runs. A signed receipt from local mode opens no gate and counts for no stage of a graph, whoever signed it. Unsigned local rehearsals still work and are named as such. A release needs the sandbox for the work and for every stage underneath."
     }
   ],
   "checks": [
@@ -195,6 +200,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -237,6 +243,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -277,6 +284,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -318,6 +326,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -362,6 +371,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -403,6 +413,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -447,6 +458,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -487,6 +499,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -526,6 +539,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -566,6 +580,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -606,6 +621,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -644,6 +660,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -685,6 +702,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -728,6 +746,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -767,6 +786,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -809,6 +829,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -850,6 +871,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -893,6 +915,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -931,6 +954,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -975,6 +999,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -1016,6 +1041,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -1055,6 +1081,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -1093,6 +1120,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -1135,6 +1163,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -1176,6 +1205,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -1219,6 +1249,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -1259,6 +1290,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -1302,6 +1334,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -1345,6 +1378,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -1357,6 +1391,7 @@
         "python3",
         ".spec/verify.py",
         "test_shared.Shared.test_declared_tables_may_also_be_in_the_source",
+        "test_shared.Shared.test_only_enforcing_foreign_keys_may_come_with_the_tables",
         "test_shared.Shared.test_undeclared_overlap_is_still_refused",
         "test_shared.Shared.test_declaration_covers_only_the_exact_file",
         "test_shared.Shared.test_code_cannot_be_declared_as_a_contract",
@@ -1391,6 +1426,7 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"
@@ -1448,6 +1484,53 @@
         "tests/test_portable.py",
         "tests/test_reconstruction.py",
         "tests/test_shared.py",
+        "tests/test_signing.py",
+        "tests/test_stages.py",
+        "tests/test_tools.py",
+        "tests/test_trust.py"
+      ],
+      "timeout_s": 240
+    },
+    {
+      "id": "signing-needs-isolation",
+      "argv": [
+        "python3",
+        ".spec/verify.py",
+        "test_signing.Signing.test_local_mode_refuses_the_key_before_anything_runs",
+        "test_signing.Signing.test_adopting_in_local_mode_refuses_the_key_before_anything_runs",
+        "test_signing.Signing.test_work_in_the_sandbox_cannot_read_the_key",
+        "test_signing.Signing.test_key_kept_with_the_outside_checks_is_refused",
+        "test_signing.Signing.test_unsigned_rehearsal_still_works_and_says_so",
+        "test_signing.Signing.test_local_receipt_does_not_count_even_if_the_real_key_signs_it",
+        "test_signing.Signing.test_signed_sandboxed_stages_can_lead_to_a_release",
+        "test_signing.Signing.test_release_needs_the_sandbox_for_every_stage_underneath"
+      ],
+      "files": [
+        ".spec/verify.py",
+        "examples/lending/README.md",
+        "examples/lending/project/.humans/product.md",
+        "examples/lending/project/.spec/behavior.md",
+        "examples/lending/project/.spec/reconstruction.json",
+        "examples/lending/project/.spec/spec.json",
+        "examples/lending/project/acceptance/cases.json",
+        "examples/lending/project/acceptance/run.py",
+        "examples/lending/project/fixtures/cupboard.log",
+        "examples/lending/project/fixtures/cupboard.txt",
+        "examples/lending/project/src/lending.py",
+        "examples/lending/rebuilds/javascript/program/run",
+        "examples/lending/rebuilds/perl/program/run",
+        "examples/slugify/base/checks/observe.py",
+        "examples/slugify/base/slugify.py",
+        "examples/slugify/solution/slugify.py",
+        "examples/slugify/spec.json",
+        "tests/test_adoption.py",
+        "tests/test_charter.py",
+        "tests/test_graph.py",
+        "tests/test_guest.py",
+        "tests/test_portable.py",
+        "tests/test_reconstruction.py",
+        "tests/test_shared.py",
+        "tests/test_signing.py",
         "tests/test_stages.py",
         "tests/test_tools.py",
         "tests/test_trust.py"

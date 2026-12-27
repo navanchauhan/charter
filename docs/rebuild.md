@@ -52,10 +52,10 @@ Some projects publish the tables of their database and also have the same text i
 ]
 ```
 
-The field may be left out. Only `CREATE TABLE` and `CREATE INDEX` statements that SQLite accepts qualify, and `sqlite-ddl` is the only format. The export is refused if:
+The field may be left out. Only `CREATE TABLE` and `CREATE INDEX` statements that SQLite accepts qualify, and the exact line `PRAGMA foreign_keys = ON;`, and `sqlite-ddl` is the only format. The export is refused if:
 
 - the file is not in `given`, or its bytes do not match `digest`
-- it holds anything else, such as a query, trigger, view, inserted row, transaction or setting, including `PRAGMA foreign_keys = ON`
+- it holds anything else, such as a query, trigger, view, inserted row, transaction or any other setting, or the same setting written differently
 - quoted text in it spans lines
 
 Only the definitions themselves may then also appear in the source. Comments in the file are not covered, so a comment copied along with the tables is still refused: take it out of one of the two. Any other passage of source, in any exported file, is refused as before.

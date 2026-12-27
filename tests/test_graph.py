@@ -6,17 +6,18 @@ import shutil
 from pathlib import Path
 
 from test_charter import sha256
-from test_trust import Commits
+from test_trust import Commits, needs_sandbox
 
 # Stage name: what it needs.
 SHAPE = {"red": [], "green": [], "blend": ["red", "green"], "frame": ["blend"]}
 
 
+@needs_sandbox  # Only isolated checks can be signed, and only signed receipts count.
 class Graph(Commits):
     """Each stage must make its own file say its own name, and keep what earlier stages did."""
 
     everything_uses = "checks/says.py"
-    oracle = build = None
+    oracle = build = signing = None
 
     def setUp(self):
         super().setUp()
@@ -76,7 +77,7 @@ class Graph(Commits):
             return code, {}
         return code, {name: node["state"] for name, node in json.loads(out)["nodes"].items()}
 
-    def issue(self, name, base, edit=None):
+    def issue(self, name, base, edit=None, *extra):
         self.base = f"{self.repo}@{base}"
         self.folder = self.dir / f"{name}-work"
         shutil.rmtree(self.folder, ignore_errors=True)
@@ -85,7 +86,7 @@ class Graph(Commits):
             "order", self.specs[name], "--base", self.base, "--edit", edit or name, "--node", name,
             *[word for each in self.everything(name) for word in ("--run", each)],
             "--out", self.folder / "order.json", *self.options(), *self.outside(),
-            *(("--build", self.build) if self.build else ()))
+            *(("--build", self.build) if self.build else ()), *extra)
         return code
 
     def finish(self, name, base, text=None):
@@ -98,7 +99,9 @@ class Graph(Commits):
             "changed_paths": [name]})
         self.code, _ = self.charter(
             "check", self.folder / "order.json", "--digest", self.digest, "--base", self.base,
-            "--candidate", f"{self.repo}@{commit}", "--claim", claim, "--key", self.key,
+            "--candidate", f"{self.repo}@{commit}", "--claim", claim,
+            *(("--isolation", "sandbox", "--key", self.key) if self.signing is None
+              else self.signing),
             "--receipt", self.folder / "receipt.json", *self.outside())
         return commit
 

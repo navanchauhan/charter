@@ -98,7 +98,10 @@ class Pins(Commits):
                 self.assertEqual(self.order(), 2)
 
 
+@needs_sandbox
 class Signatures(Commits):
+    ISOLATED = ("--isolation", "sandbox")
+
     def setUp(self):
         super().setUp()
         self.key = self.make_key("verifier")
@@ -111,7 +114,7 @@ class Signatures(Commits):
 
     def signed(self, key=None):
         self.signature().unlink(missing_ok=True)
-        self.assertEqual(self.check("--key", key or self.key), 0, self.err)
+        self.assertEqual(self.check(*self.ISOLATED, "--key", key or self.key), 0, self.err)
 
     def test_signed_receipt_is_authenticated(self):
         self.signed()
@@ -145,7 +148,7 @@ class Signatures(Commits):
                 self.assertEqual(self.gate("review", *self.signers), code)
 
     def test_unusable_key_leaves_no_receipt(self):
-        self.assertEqual(self.check("--key", self.dir / "signers"), 1)
+        self.assertEqual(self.check(*self.ISOLATED, "--key", self.dir / "signers"), 1)
         self.assertFalse(self.receipt.exists())
 
     def test_receipt_for_an_earlier_commit_does_not_cover_a_later_one(self):
@@ -157,7 +160,9 @@ class Signatures(Commits):
     def test_signed_receipt_from_local_checks_cannot_release(self):
         (self.dir / "order.json").unlink()
         self.assertEqual(self.order("--release", "explicit"), 0, self.err)
-        self.signed()
+        self.assertEqual(self.check(), 0, self.err)
+        subprocess.run(["ssh-keygen", "-Y", "sign", "-q", "-f", str(self.key), "-n",
+                        "charter-receipt-v0", str(self.receipt)], check=True, capture_output=True)
         self.assertEqual(self.gate("release", *self.signers), 1)
         self.assertIn("sandboxed checks", self.err)
 
