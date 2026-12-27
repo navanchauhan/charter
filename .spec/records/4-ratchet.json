@@ -1,0 +1,31 @@
+{
+  "added": [
+    "shared-contracts",
+    "work-graph"
+  ],
+  "changed": {
+    ".spec/gaps.md": "modified",
+    ".spec/spec.json": "modified",
+    "README.md": "modified",
+    "docs/contract.md": "modified",
+    "docs/graph.md": "added",
+    "docs/rebuild.md": "modified",
+    "tests/test_graph.py": "added",
+    "tests/test_shared.py": "added"
+  },
+  "charter": "charter/ratchet/v0",
+  "exceptions": {},
+  "from_commit": "80f3a519feccaecebd454916d1248a8d78b14ccf",
+  "from_tree": "sha256:b4e2431a946e76d4a651cd74d5dd7d13469b1743f38d11507c6cd123f75bdd79",
+  "new_spec": "sha256:9d5c6d049ada472b1dc4efef7e5076b40a6f26229f9efdb543eb436ab80d2019",
+  "scope": [
+    ".spec/**",
+    "docs/**",
+    "templates/**",
+    "tests/**",
+    "README.md"
+  ],
+  "to_commit": "9ed9cc31867d11e8e824b6bc92971773cd968ed3",
+  "to_oracle_tree": "",
+  "to_tree": "sha256:bda02752ee496d3df26e953a6faf2e19a90ab145fcca28fcd1862b76eee1df60"
+}
