@@ -1,0 +1,153 @@
+{
+  "base_tree": "sha256:14559c67257cfb61df32a2ab80ba42c86c7c4c39e64439b40b9185e8e18b527f",
+  "candidate_tree": "sha256:c091bf088134680d984b0c9a863ebd50f09ed46c0f14ac90510258d9cc24e9b6",
+  "changed": {
+    "src/charter/documents.py": "modified",
+    "src/charter/isolation.py": "modified",
+    "src/charter/workspace.py": "modified"
+  },
+  "charter": "charter/receipt/v0",
+  "checks": [
+    {
+      "detail": "exit code 0",
+      "id": "intent",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "strict-documents",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "failing-first",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "pins",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "scope",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "claims",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "honest-results",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "separate-copies",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "kept-documents",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "permissions",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "gate-rechecks",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "walkthrough",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "exact-commits",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "signatures",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "replay",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "enforced-isolation",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "trusted-release",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "adoption",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "portable-requirements",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "rebuild-package",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "rebuild-in-any-language",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "same-work",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "could-not-run",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "external-oracle",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "offline-build",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "staged-ratchet",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "readable-tools",
+      "status": "passed"
+    }
+  ],
+  "claimed": "done",
+  "ignored": [],
+  "isolation": "Fresh temporary copy per check, pinned files taken from the base, environment reduced to PATH, HOME, TMPDIR and LANG. Not an operating-system sandbox: network and filesystem access are not restricted.",
+  "order": "sha256:8408b99d132337858ae1dc5caa409467c317d4b79b210c44607e4c3fe1693968",
+  "verdict": "accepted",
+  "violations": []
+}

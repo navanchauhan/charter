@@ -1,0 +1,23 @@
+{
+  "added": [
+    "readable-tools"
+  ],
+  "changed": {
+    ".spec/spec.json": "modified",
+    "docs/adoption.md": "modified",
+    "tests/test_tools.py": "added"
+  },
+  "charter": "charter/ratchet/v0",
+  "exceptions": {},
+  "from_commit": "3c3e7e8ba2df3d51a7c04a5c6318747b18ba3728",
+  "from_tree": "sha256:1c82fa82ccefbe2e2d36357b39dbbb951757062a9723357f599ca8432fe7b80e",
+  "new_spec": "sha256:45fa42aeaf21dca33ce3a285942f91043ac87419b7c2951f6b5f010a02f110f6",
+  "scope": [
+    ".spec/**",
+    "tests/**",
+    "docs/**"
+  ],
+  "to_commit": "97ebc975d293ece659ed051b36272d7a12714bca",
+  "to_oracle_tree": "",
+  "to_tree": "sha256:14559c67257cfb61df32a2ab80ba42c86c7c4c39e64439b40b9185e8e18b527f"
+}

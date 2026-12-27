@@ -1,0 +1,84 @@
+{
+  "added": [
+    "adoption",
+    "could-not-run",
+    "enforced-isolation",
+    "exact-commits",
+    "external-oracle",
+    "offline-build",
+    "portable-requirements",
+    "rebuild-in-any-language",
+    "rebuild-package",
+    "replay",
+    "same-work",
+    "signatures",
+    "staged-ratchet",
+    "trusted-release"
+  ],
+  "changed": {
+    ".humans/constitution.md": "modified",
+    ".humans/product.md": "modified",
+    ".humans/rulings.md": "modified",
+    ".spec/bootstrap.md": "modified",
+    ".spec/gaps.md": "modified",
+    ".spec/spec.json": "modified",
+    ".spec/verify.py": "modified",
+    "README.md": "modified",
+    "docs/adoption.md": "added",
+    "docs/contract.md": "modified",
+    "docs/rebuild.md": "added",
+    "examples/lending/README.md": "added",
+    "examples/lending/project/.humans/product.md": "added",
+    "examples/lending/project/.spec/behavior.md": "added",
+    "examples/lending/project/.spec/reconstruction.json": "added",
+    "examples/lending/project/.spec/spec.json": "added",
+    "examples/lending/project/acceptance/cases.json": "added",
+    "examples/lending/project/acceptance/run.py": "added",
+    "examples/lending/project/fixtures/cupboard.log": "added",
+    "examples/lending/project/fixtures/cupboard.txt": "added",
+    "examples/lending/project/src/lending.py": "added",
+    "examples/lending/rebuilds/javascript/program/run": "added",
+    "examples/lending/rebuilds/perl/program/run": "added",
+    "templates/change.md": "added",
+    "templates/evidence.md": "added",
+    "templates/intent.md": "added",
+    "templates/permissions.md": "added",
+    "templates/reconstruction.md": "added",
+    "tests/test_adoption.py": "added",
+    "tests/test_charter.py": "modified",
+    "tests/test_reconstruction.py": "added",
+    "tests/test_spec.py": "modified",
+    "tests/test_stages.py": "added",
+    "tests/test_trust.py": "added"
+  },
+  "charter": "charter/ratchet/v0",
+  "exceptions": {
+    "check:permissions": {
+      "reason": "Release now also needs signatures, so its two tests moved to trusted-release",
+      "what": "changed"
+    },
+    "file:.spec/verify.py": {
+      "reason": "It can now run tests from more than one file",
+      "what": "modified"
+    },
+    "file:tests/test_charter.py": {
+      "reason": "The gate now needs --candidate, and unsigned release is refused; new tests were added",
+      "what": "modified"
+    }
+  },
+  "from_commit": "5da4362f15f4478c7c2d36fbcc9f9ff92e9a6001",
+  "from_tree": "sha256:d79ba8938c77f823308d5b0cf377a88bcf91f3d1cfb59f7e96e98ecee2fbb8db",
+  "new_spec": "sha256:5c2ffa9b4cd1ed363edc6d28c9fbaa13765aa7e90a10513b8b944ad082a5d9f1",
+  "scope": [
+    ".humans/**",
+    ".spec/**",
+    "docs/**",
+    "templates/**",
+    "tests/**",
+    "examples/**",
+    "README.md"
+  ],
+  "to_commit": "e58ef63ac5cad628cd879170a6a44d7cb445b019",
+  "to_oracle_tree": "",
+  "to_tree": "sha256:5a59c9026f640b03ec34e017e0658d92354425ebe0ad9c5776f1d3c9911ff6ba"
+}
