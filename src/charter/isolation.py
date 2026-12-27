@@ -12,17 +12,20 @@ from charter.documents import Refused
 
 SANDBOX_EXEC = "/usr/bin/sandbox-exec"
 
+READABLE = (
+    "/usr", "/bin", "/sbin", "/System", "/opt/homebrew", "/Library/Developer",
+    "/Library/Frameworks", "/Applications/Xcode.app", "/private/etc/ssl", "/private/var/db/dyld",
+    "/private/var/db/timezone", "/private/var/select",
+)
+
 # Everything is denied unless listed. Later rules win, so the scratch folders come last.
-PROFILE = """(version 1)
+PROFILE = f"""(version 1)
 (deny default)
 (allow process-exec* process-fork sysctl-read file-read-metadata)
 (allow signal (target same-sandbox))
 (allow file-read*
-  (literal "/") (subpath "/usr") (subpath "/bin") (subpath "/sbin") (subpath "/System")
-  (subpath "/opt/homebrew") (subpath "/Library/Developer") (subpath "/Library/Frameworks")
-  (subpath "/Applications/Xcode.app") (subpath "/private/etc/ssl")
-  (subpath "/private/var/db/dyld") (subpath "/private/var/db/timezone")
-  (subpath "/private/var/select") (literal "/dev/null") (literal "/dev/zero")
+  {" ".join(f'(subpath "{path}")' for path in READABLE)}
+  (literal "/") (literal "/dev/null") (literal "/dev/zero")
   (literal "/dev/random") (literal "/dev/urandom"))
 (deny file-read-data
   (subpath "/System/Volumes/Data") (subpath "/usr/local/etc") (subpath "/usr/local/var")
@@ -79,6 +82,22 @@ class Isolation:
         """Where scratch folders go. Socket paths are limited to 104 bytes on macOS, so be short."""
         return "/private/tmp" if self.mode == "sandbox" else None
 
+    def can_read(self, path) -> bool:
+        """Whether checks may read a path outside their scratch folders."""
+        return self.mode == "local" or any(
+            Path(path).is_relative_to(folder) for folder in (*READABLE, *self.reads))
+
+    def search_path(self) -> str:
+        """PATH without folders that checks cannot read, so their tools are not half-found."""
+        folders = os.environ.get("PATH", os.defpath).split(os.pathsep)
+        return os.pathsep.join(f for f in folders if f and self.can_read(Path(f).resolve()))
+
+    def find_program(self, name: str, work: Path, own: Path, path: str) -> bool:
+        """Whether a command exists and may be read. `own` holds the check's own folders."""
+        found = shutil.which(work / name if "/" in name else name, path=path)
+        real = Path(found).resolve() if found else None
+        return bool(real) and (real.is_relative_to(own) or self.can_read(real))
+
     def describe(self) -> dict:
         return {"mode": self.mode, "extra_reads": self.reads, "note": NOTES[self.mode]}
 
@@ -129,7 +148,3 @@ class Isolation:
         if within != {name: "yes" if name in PERMITTED else "no" for name in without}:
             raise Refused(f"the sandbox did not behave as required: {within or 'it did not start'}")
         return within
-
-
-def find_program(name: str, work: Path, path: str) -> bool:
-    return bool(shutil.which(work / name if "/" in name else name, path=path))

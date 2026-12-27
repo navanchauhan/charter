@@ -150,7 +150,8 @@ def validate_spec(spec: dict) -> None:
                 f"What would a person outside the code observe when {behavior['id']!r} works?"
             )
         if not behavior["check"]:
-            questions.append(f"Which check fails today and would pass once {behavior['id']!r} works?")
+            questions.append(
+                f"Which check fails today and would pass once {behavior['id']!r} works?")
         elif behavior["check"] not in check_ids:
             raise Invalid(f"{where}.check names an unknown check: {behavior['check']}")
     strings([behavior["id"] for behavior in spec["behaviors"]], "behavior ids")

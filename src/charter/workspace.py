@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from charter.documents import Invalid, digest, encode
-from charter.isolation import Isolation, find_program
+from charter.isolation import Isolation
 
 # Never compared and never copied into a check's workspace; receipts list any that were found.
 IGNORED = {".git", "__pycache__"}
@@ -154,7 +154,7 @@ def _run(argv: list[str], timeout_s: int, tree: Tree, isolation: Isolation,
             directory.mkdir()
         write_tree(tree, work)
         environment = {
-            "PATH": os.environ.get("PATH", os.defpath),
+            "PATH": isolation.search_path(),
             "HOME": str(home),
             "TMPDIR": str(temp),
             "LANG": "C.UTF-8",
@@ -168,8 +168,8 @@ def _run(argv: list[str], timeout_s: int, tree: Tree, isolation: Isolation,
         readable = [work, *(root / name for name in mounts)]
         writable = [home, temp, *([work, out] if building else [])]
 
-        if not find_program(argv[0], work, environment["PATH"]):
-            return "unavailable", f"could not find {Path(argv[0]).name}", "", None
+        if not isolation.find_program(argv[0], work, root, environment["PATH"]):
+            return "unavailable", f"could not find or read {Path(argv[0]).name}", "", None
         process = subprocess.Popen(
             isolation.wrap(argv, readable, writable), cwd=work, env=environment,
             start_new_session=True, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
