@@ -1,0 +1,38 @@
+{
+  "added": [
+    "separate-guest",
+    "standing-requirements"
+  ],
+  "changed": {
+    ".spec/gaps.md": "modified",
+    ".spec/spec.json": "modified",
+    "README.md": "modified",
+    "docs/adoption.md": "modified",
+    "docs/contract.md": "modified",
+    "docs/rebuild.md": "modified",
+    "docs/templates.md": "added",
+    "docs/trusted-verifier.md": "added",
+    "templates/standing/bugs-and-correctness.md": "added",
+    "templates/standing/performance-and-resource-bounds.md": "added",
+    "templates/standing/reliability-and-recovery.md": "added",
+    "templates/standing/security-and-privacy.md": "added",
+    "templates/standing/structure-and-authority.md": "added",
+    "tests/test_guest.py": "added",
+    "tests/test_portable.py": "added"
+  },
+  "charter": "charter/ratchet/v0",
+  "exceptions": {},
+  "from_commit": "aac3de34722a8c96a2ce92a5e6635a305a50d3e2",
+  "from_tree": "sha256:be5028fb0f7e2f839baca8c48110b66a9fe199879ce8d591b23ce18e67b50b40",
+  "new_spec": "sha256:c14491d4029bd1c5b07d973d6cc7cb1fba35b831bf94a2f57999b76404c2197c",
+  "scope": [
+    ".spec/**",
+    "docs/**",
+    "templates/**",
+    "tests/**",
+    "README.md"
+  ],
+  "to_commit": "a9b674ca0cfb1655dc8cbad33d7d482c7418a0f3",
+  "to_oracle_tree": "",
+  "to_tree": "sha256:0805071d9530ea4fbf5b37f63d7d5437d74ba637300be8a324a968fe517378c2"
+}

@@ -1,0 +1,176 @@
+{
+  "base_commit": "a9b674ca0cfb1655dc8cbad33d7d482c7418a0f3",
+  "base_tree": "sha256:0805071d9530ea4fbf5b37f63d7d5437d74ba637300be8a324a968fe517378c2",
+  "build": {},
+  "candidate_commit": "70d7ac22921dc06bd06f2c4943576dba35c66a6d",
+  "candidate_tree": "sha256:5a8289833542f0fc240865e667f27096fdc6a47be04a700c61d03be956e19751",
+  "changed": {
+    "guest/go.mod": "added",
+    "guest/main.go": "added",
+    "src/charter/cli.py": "modified",
+    "src/charter/isolation.py": "modified",
+    "src/charter/portable.py": "added",
+    "src/charter/vm.py": "added",
+    "src/charter/workspace.py": "modified"
+  },
+  "charter": "charter/receipt/v0",
+  "checks": [
+    {
+      "detail": "exit code 0",
+      "id": "intent",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "strict-documents",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "failing-first",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "pins",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "scope",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "claims",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "honest-results",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "separate-copies",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "kept-documents",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "permissions",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "gate-rechecks",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "walkthrough",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "exact-commits",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "signatures",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "replay",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "enforced-isolation",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "trusted-release",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "adoption",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "portable-requirements",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "rebuild-package",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "rebuild-in-any-language",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "same-work",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "could-not-run",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "external-oracle",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "offline-build",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "staged-ratchet",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "readable-tools",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "standing-requirements",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "separate-guest",
+      "status": "passed"
+    }
+  ],
+  "claim": "sha256:999d79b7b9602ab80b022a63c22c025e715c2f39297d06806c6250115340d6c0",
+  "claimed": "done",
+  "ignored": [],
+  "isolation": {
+    "extra_reads": [],
+    "mode": "local",
+    "note": "Fresh temporary copy per check and a reduced environment. Not isolated: checks can use the network and read or change any file this user can."
+  },
+  "oracle": {},
+  "order": "sha256:e696daa2acb21f640891dd73f77a9e38b0a76e5b99ace4dc4aa01eb0e73645af",
+  "verdict": "accepted",
+  "violations": []
+}

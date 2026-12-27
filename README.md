@@ -82,7 +82,7 @@ Charter describes itself in its own format:
 - [.humans/product.md](.humans/product.md) says what it is for. The [constitution](.humans/constitution.md) and [rulings](.humans/rulings.md) sit beside it.
 - [.spec/spec.json](.spec/spec.json) lists what v0 guarantees, and names the tests behind each guarantee.
 - [.spec/gaps.md](.spec/gaps.md) lists what it does not guarantee.
-- [.spec/bootstrap.md](.spec/bootstrap.md) explains why v0 came before its spec. [.spec/adoption-and-rebuild.md](.spec/adoption-and-rebuild.md) records the first change made under an order.
+- [.spec/bootstrap.md](.spec/bootstrap.md) explains why v0 came before its spec. [.spec/adoption-and-rebuild.md](.spec/adoption-and-rebuild.md) and [.spec/standing-and-guest.md](.spec/standing-and-guest.md) record the changes made under orders since.
 
 ```sh
 # One line for each guarantee
