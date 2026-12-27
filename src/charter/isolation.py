@@ -74,6 +74,11 @@ class Isolation:
                     raise Refused(f"--allow-read {read} would expose {path}")
         self.probe()
 
+    @property
+    def scratch_parent(self) -> str | None:
+        """Where scratch folders go. Socket paths are limited to 104 bytes on macOS, so be short."""
+        return "/private/tmp" if self.mode == "sandbox" else None
+
     def describe(self) -> dict:
         return {"mode": self.mode, "extra_reads": self.reads, "note": NOTES[self.mode]}
 

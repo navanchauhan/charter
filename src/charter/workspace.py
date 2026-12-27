@@ -145,7 +145,8 @@ def _run(argv: list[str], timeout_s: int, tree: Tree, isolation: Isolation,
     Mounts are folders beside the copy. A check can write only to HOME and TMPDIR; a build can
     also write to its copy of the project, which is then thrown away, and to CHARTER_OUT.
     """
-    with tempfile.TemporaryDirectory(prefix="charter-") as scratch, tempfile.TemporaryFile() as log:
+    folder = tempfile.TemporaryDirectory(prefix="charter-", dir=isolation.scratch_parent)
+    with folder as scratch, tempfile.TemporaryFile() as log:
         # Resolved, because the sandbox matches real paths.
         root = Path(scratch).resolve()
         work, home, temp, out = (root / name for name in ("work", "home", "tmp", "out"))
