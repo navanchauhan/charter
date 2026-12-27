@@ -14,7 +14,8 @@ An item moves to `spec.json` only once a check for it has failed and then passed
 | Trusting `vm` mode | It is demonstrated, but not accepted for release. The guest has no software of its own, QEMU is not confined, and it has run on one machine. | A guest image with common tools, a confined QEMU, and use on other machines |
 | Local TCP fixtures | Refused in sandbox mode. A listener on every interface could be reached from other machines, and the sandbox cannot filter that. Unix sockets work, and TCP works in `vm` mode. | Nothing more is planned for the sandbox |
 | Pinned toolchains | The path of an `--allow-read` folder is recorded, but not its content. System tools are not pinned either. | Digests for toolchain folders |
-| Checking a whole chain of stages | Each order can require the ratchet stage before it. Nothing yet verifies a whole history in one step. | A command that follows the commits from stage to stage |
+| Checking a whole chain of ratchets | Each order can require the ratchet stage before it. `charter graph` checks the receipts of a whole graph, but not its commits or ratchet records. | A command that follows the commits from stage to stage |
+| Growing an oracle between stages of a graph | Every stage must use the same oracle as the stages it needs. | Pinning each oracle file, so that additions can be told from changes |
 | Symlinks and submodules | Trees that contain them are refused. | Rules for following them safely |
 | Sending orders to agents | A person hands over the order and collects the claim. | A design for dispatch that keeps the permissions separate |
 | Automated checks on each change | Tests run only when someone runs them. | CI that contributors cannot loosen in the same change |
@@ -28,4 +29,5 @@ An item moves to `spec.json` only once a check for it has failed and then passed
 - The sandbox probe tries six actions. Passing it does not prove that nothing else gets through.
 - The rebuild example is small, and has a text interface only. Rebuilding a graphical program has not been tried.
 - The search for leaked source finds copied text only.
+- Shared contracts cover SQLite table and index definitions only. SQLite allows almost any words as a column's type, so a person still has to read what is declared.
 - `verify.py` turns a skipped test into exit code 77. Charter cannot do that for other people's test runners.

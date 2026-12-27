@@ -33,9 +33,34 @@ The export is refused if:
 - a question is unanswered
 - a path is in two lists
 - a check needs a file that is not exported, or uses neither a withheld file nor an oracle
-- an exported file is a copy of a source file, or shares a passage of three or more lines with one
+- an exported file is a copy of a source file, or shares a passage of three or more lines with one, unless it is part of a [shared contract](#shared-contracts)
 
 Files that match no list are left out. Files that are not text are named, because a person has to look at them.
+
+## Shared contracts
+
+Some projects publish the tables of their database and also have the same text in their source. The rebuilder needs those tables, so the overlap is legitimate. Declare it in the plan:
+
+```json
+"shared_contracts": [
+  {
+    "file": "fixtures/schema.sql",
+    "digest": "sha256:...",
+    "format": "sqlite-ddl",
+    "reason": "Existing data files use these tables."
+  }
+]
+```
+
+The field may be left out. Only `CREATE TABLE` and `CREATE INDEX` statements that SQLite accepts qualify, and `sqlite-ddl` is the only format. The export is refused if:
+
+- the file is not in `given`, or its bytes do not match `digest`
+- it holds anything else, such as a query, trigger, view, setting, inserted row or transaction
+- quoted text in it spans lines
+
+Only the definitions themselves may then also appear in the source. Comments in the file are not covered, so a comment copied along with the tables is still refused: take it out of one of the two. Any other passage of source, in any exported file, is refused as before.
+
+Declaring a contract is a decision for whoever owns the project. Charter prints each one, and lists it in `reconstruction.json`, so that a reviewer sees it. Definitions can carry rules, such as a `CHECK`. Read them, and ask whether they belong to the data or to the program.
 
 ## Judging a rebuild
 

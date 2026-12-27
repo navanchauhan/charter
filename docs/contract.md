@@ -1,7 +1,7 @@
 # Contract, v0
 
 Every document is a JSON object whose `charter` field names its format.
-Missing, unknown and duplicate fields are errors.
+Missing, unknown and duplicate fields are errors. Two fields may be left out: `graph` in an order, and `shared_contracts` in a rebuilding plan.
 A digest is `sha256:` followed by the SHA-256 of the file's exact bytes, so `shasum -a 256 order.json` can confirm it.
 
 v0 may change without notice.
@@ -36,6 +36,7 @@ Written by `charter order`. It contains the whole `spec`, plus:
 | `oracle` | Commit and digest of the [oracle](#oracle), or empty |
 | `build` | The whole [build step](#build-step-charterbuildv0), or empty |
 | `ratchet` | Digest of the [ratchet record](#ratchet-charterratchetv0) it follows, or empty |
+| `graph` | Only for a [stage of a graph](graph.md): the stage, and the evidence it builds on |
 
 An order is refused when:
 
@@ -74,6 +75,7 @@ These are violations:
 - a claim for another order
 - a claim of `done` with no change, or of `no_change` with one
 - claimed paths that differ from the real ones
+- for a stage of a graph, a commit that does not have the base commit in its history
 
 Checks do not run once a violation is found. They are recorded as skipped.
 
@@ -168,9 +170,11 @@ Written by `charter authorize`, run by a person after reading a receipt. It is a
 - a receipt from sandbox mode, for exact commits
 - an authorization for that receipt, signed by the person it names, who is not the receipt's signer
 
+For a stage of a graph, both also need `--graph`, `--graph-digest`, `--evidence` and `--signers`, and check again everything the stage depends on.
+
 Both exit with 0 if permitted, 1 if not, and 2 if a document is malformed.
 
 ## Other documents
 
-`charter/adoption/v0` is described in [adoption.md](adoption.md), and `charter/reconstruction/v0` in [rebuild.md](rebuild.md).
+`charter/adoption/v0` is described in [adoption.md](adoption.md), `charter/reconstruction/v0` in [rebuild.md](rebuild.md), and `charter/graph/v0` in [graph.md](graph.md).
 `charter/inventory/v0` and `charter/package/v0` are output only.

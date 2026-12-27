@@ -53,6 +53,7 @@ To see a rejection, edit `$demo/work/checks/observe.py` and run the check again 
 
 - [Adopt an existing project](docs/adoption.md) without rewriting its docs or tests.
 - [Rebuild a project](docs/rebuild.md) in any language from its intent and spec, without its source.
+- [Split work into stages](docs/graph.md) that depend on each other.
 - [Templates](docs/templates.md) are blank standing requirements and working agreements that any project can fill in.
 
 ## Permissions
