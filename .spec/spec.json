@@ -1,0 +1,310 @@
+{
+  "charter": "charter/spec/v0",
+  "id": "charter-v0",
+  "intent": "People who hand work to an agent can tell whether the result is what they asked for, without relying on the agent's word.",
+  "behaviors": [
+    {
+      "id": "intent",
+      "observable": "An incomplete spec stops the work: Charter prints a specific question and exits with 3, and writes no order.",
+      "check": "intent"
+    },
+    {
+      "id": "strict-documents",
+      "observable": "A malformed, incomplete or ambiguous document is refused with exit code 2, not filled in with defaults.",
+      "check": "strict-documents"
+    },
+    {
+      "id": "failing-first",
+      "observable": "An order is issued only if every check gives a pass or fail on the starting files and at least one fails.",
+      "check": "failing-first"
+    },
+    {
+      "id": "pins",
+      "observable": "Work is judged only against the exact order and starting files that were pinned. Anything else gets no receipt.",
+      "check": "pins"
+    },
+    {
+      "id": "scope",
+      "observable": "Work that changes a check file, or anything else outside its edit scope, is rejected even if it says so.",
+      "check": "scope"
+    },
+    {
+      "id": "claims",
+      "observable": "A claim that does not match the files is rejected. An honest claim of no change is reported as no change.",
+      "check": "claims"
+    },
+    {
+      "id": "honest-results",
+      "observable": "Work is accepted only if every check ran and passed. Failed, skipped, unavailable and timed-out checks are reported as such.",
+      "check": "honest-results"
+    },
+    {
+      "id": "separate-copies",
+      "observable": "Checks run in copies with a reduced environment. Their output is shown, but is left out of the receipt.",
+      "check": "separate-copies"
+    },
+    {
+      "id": "kept-documents",
+      "observable": "Charter does not overwrite an order, and does not write a receipt into the work it is judging.",
+      "check": "kept-documents"
+    },
+    {
+      "id": "permissions",
+      "observable": "Edit, run, review and release are separate. Release is off unless the order allows it and an authorization names the exact accepted receipt.",
+      "check": "permissions"
+    },
+    {
+      "id": "gate-rechecks",
+      "observable": "The gate refuses a receipt for another order, with a check left out, or whose verdict does not follow from its results.",
+      "check": "gate-rechecks"
+    },
+    {
+      "id": "walkthrough",
+      "observable": "The commands in the README work as written.",
+      "check": "walkthrough"
+    }
+  ],
+  "checks": [
+    {
+      "id": "intent",
+      "argv": [
+        "python3",
+        ".spec/verify.py",
+        "Intent.test_complete_spec_is_ready",
+        "Intent.test_missing_intent_asks_about_this_work",
+        "Intent.test_missing_observable_names_the_behavior",
+        "Intent.test_open_question_blocks_the_order"
+      ],
+      "files": [
+        ".spec/verify.py",
+        "tests/test_charter.py",
+        "examples/slugify/spec.json",
+        "examples/slugify/base/slugify.py",
+        "examples/slugify/base/checks/observe.py",
+        "examples/slugify/solution/slugify.py"
+      ],
+      "timeout_s": 120
+    },
+    {
+      "id": "strict-documents",
+      "argv": [
+        "python3",
+        ".spec/verify.py",
+        "Intent.test_unknown_field_is_an_error",
+        "Intent.test_missing_field_is_an_error",
+        "Intent.test_duplicate_field_is_an_error",
+        "Orders.test_rejects_unclear_scopes",
+        "Work.test_malformed_claim_gets_no_receipt"
+      ],
+      "files": [
+        ".spec/verify.py",
+        "tests/test_charter.py",
+        "examples/slugify/spec.json",
+        "examples/slugify/base/slugify.py",
+        "examples/slugify/base/checks/observe.py",
+        "examples/slugify/solution/slugify.py"
+      ],
+      "timeout_s": 120
+    },
+    {
+      "id": "failing-first",
+      "argv": [
+        "python3",
+        ".spec/verify.py",
+        "Orders.test_records_a_failing_baseline_and_release_off",
+        "Orders.test_refuses_when_nothing_fails_yet",
+        "Orders.test_an_unavailable_check_is_not_a_failing_baseline"
+      ],
+      "files": [
+        ".spec/verify.py",
+        "tests/test_charter.py",
+        "examples/slugify/spec.json",
+        "examples/slugify/base/slugify.py",
+        "examples/slugify/base/checks/observe.py",
+        "examples/slugify/solution/slugify.py"
+      ],
+      "timeout_s": 120
+    },
+    {
+      "id": "pins",
+      "argv": [
+        "python3",
+        ".spec/verify.py",
+        "Orders.test_printed_digest_is_of_the_exact_file",
+        "Work.test_rewritten_order_is_refused_without_a_receipt",
+        "Work.test_changed_base_is_refused_without_a_receipt",
+        "Work.test_claim_for_another_order_is_rejected"
+      ],
+      "files": [
+        ".spec/verify.py",
+        "tests/test_charter.py",
+        "examples/slugify/spec.json",
+        "examples/slugify/base/slugify.py",
+        "examples/slugify/base/checks/observe.py",
+        "examples/slugify/solution/slugify.py"
+      ],
+      "timeout_s": 120
+    },
+    {
+      "id": "scope",
+      "argv": [
+        "python3",
+        ".spec/verify.py",
+        "Orders.test_refuses_edit_scope_that_includes_a_check",
+        "Work.test_weakened_check_is_rejected",
+        "Work.test_removed_check_is_rejected",
+        "Work.test_out_of_scope_file_is_rejected_even_when_declared",
+        "Work.test_mode_change_counts_as_a_change",
+        "Work.test_symlink_is_refused",
+        "Work.test_ignored_directories_are_reported"
+      ],
+      "files": [
+        ".spec/verify.py",
+        "tests/test_charter.py",
+        "examples/slugify/spec.json",
+        "examples/slugify/base/slugify.py",
+        "examples/slugify/base/checks/observe.py",
+        "examples/slugify/solution/slugify.py"
+      ],
+      "timeout_s": 120
+    },
+    {
+      "id": "claims",
+      "argv": [
+        "python3",
+        ".spec/verify.py",
+        "Work.test_undeclared_change_is_rejected",
+        "Work.test_claiming_done_without_a_change_is_rejected",
+        "Work.test_claiming_no_change_after_a_change_is_rejected",
+        "Work.test_honest_no_change_is_neither_accepted_nor_rejected"
+      ],
+      "files": [
+        ".spec/verify.py",
+        "tests/test_charter.py",
+        "examples/slugify/spec.json",
+        "examples/slugify/base/slugify.py",
+        "examples/slugify/base/checks/observe.py",
+        "examples/slugify/solution/slugify.py"
+      ],
+      "timeout_s": 120
+    },
+    {
+      "id": "honest-results",
+      "argv": [
+        "python3",
+        ".spec/verify.py",
+        "Work.test_good_work_is_accepted",
+        "Work.test_wrong_work_is_rejected_by_the_checks",
+        "Work.test_exiting_early_with_success_does_not_pass",
+        "Work.test_requested_skip_is_reported_and_blocks_acceptance",
+        "CheckResults.test_self_reported_skip_is_not_a_pass",
+        "CheckResults.test_timeout_is_not_a_pass",
+        "CheckResults.test_check_that_became_unavailable_is_not_a_pass"
+      ],
+      "files": [
+        ".spec/verify.py",
+        "tests/test_charter.py",
+        "examples/slugify/spec.json",
+        "examples/slugify/base/slugify.py",
+        "examples/slugify/base/checks/observe.py",
+        "examples/slugify/solution/slugify.py"
+      ],
+      "timeout_s": 120
+    },
+    {
+      "id": "separate-copies",
+      "argv": [
+        "python3",
+        ".spec/verify.py",
+        "CheckResults.test_checks_do_not_see_the_callers_environment",
+        "CheckResults.test_checks_cannot_alter_the_candidate_through_their_copy",
+        "Work.test_check_output_is_shown_but_kept_out_of_the_receipt"
+      ],
+      "files": [
+        ".spec/verify.py",
+        "tests/test_charter.py",
+        "examples/slugify/spec.json",
+        "examples/slugify/base/slugify.py",
+        "examples/slugify/base/checks/observe.py",
+        "examples/slugify/solution/slugify.py"
+      ],
+      "timeout_s": 120
+    },
+    {
+      "id": "kept-documents",
+      "argv": [
+        "python3",
+        ".spec/verify.py",
+        "Orders.test_never_overwrites_an_order",
+        "Work.test_receipt_cannot_be_written_into_the_work"
+      ],
+      "files": [
+        ".spec/verify.py",
+        "tests/test_charter.py",
+        "examples/slugify/spec.json",
+        "examples/slugify/base/slugify.py",
+        "examples/slugify/base/checks/observe.py",
+        "examples/slugify/solution/slugify.py"
+      ],
+      "timeout_s": 120
+    },
+    {
+      "id": "permissions",
+      "argv": [
+        "python3",
+        ".spec/verify.py",
+        "Orders.test_edit_permission_does_not_imply_run_permission",
+        "Gates.test_accepted_work_may_go_to_review_but_not_release",
+        "Gates.test_authorization_cannot_override_release_off",
+        "Gates.test_release_needs_both_the_order_and_an_authorization",
+        "Gates.test_authorization_must_match_action_and_receipt"
+      ],
+      "files": [
+        ".spec/verify.py",
+        "tests/test_charter.py",
+        "examples/slugify/spec.json",
+        "examples/slugify/base/slugify.py",
+        "examples/slugify/base/checks/observe.py",
+        "examples/slugify/solution/slugify.py"
+      ],
+      "timeout_s": 120
+    },
+    {
+      "id": "gate-rechecks",
+      "argv": [
+        "python3",
+        ".spec/verify.py",
+        "Gates.test_receipt_for_another_order_does_not_open_the_gate",
+        "Gates.test_edited_verdict_does_not_open_the_gate",
+        "Gates.test_receipt_with_a_check_left_out_does_not_open_the_gate"
+      ],
+      "files": [
+        ".spec/verify.py",
+        "tests/test_charter.py",
+        "examples/slugify/spec.json",
+        "examples/slugify/base/slugify.py",
+        "examples/slugify/base/checks/observe.py",
+        "examples/slugify/solution/slugify.py"
+      ],
+      "timeout_s": 120
+    },
+    {
+      "id": "walkthrough",
+      "argv": [
+        "python3",
+        ".spec/verify.py",
+        "Readme.test_walkthrough_works_as_written"
+      ],
+      "files": [
+        ".spec/verify.py",
+        "tests/test_charter.py",
+        "examples/slugify/spec.json",
+        "examples/slugify/base/slugify.py",
+        "examples/slugify/base/checks/observe.py",
+        "examples/slugify/solution/slugify.py"
+      ],
+      "timeout_s": 120
+    }
+  ],
+  "open_questions": []
+}

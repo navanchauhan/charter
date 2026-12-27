@@ -1,7 +1,9 @@
-"""Each test drives the command line against a disposable copy of the synthetic example."""
+"""Each test runs `python -m charter` against a disposable copy of the synthetic example.
 
-import contextlib
-import io
+Charter runs in its own process, so a change to it cannot end a test early or patch it in memory.
+"""
+
+import hashlib
 import json
 import os
 import re
@@ -13,11 +15,13 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from charter.cli import main
-
 ROOT = Path(__file__).resolve().parent.parent
 EXAMPLE = ROOT / "examples" / "slugify"
 RUN_ALL = ["--run", "lowercase", "--run", "separators"]
+
+
+def sha256(path):
+    return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 class CharterTest(unittest.TestCase):
@@ -32,11 +36,11 @@ class CharterTest(unittest.TestCase):
         self.receipt = self.dir / "receipt.json"
 
     def charter(self, *args):
-        out, err = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = main([str(arg) for arg in args])
-        self.err = err.getvalue()
-        return code, out.getvalue().strip()
+        result = subprocess.run(
+            [sys.executable, "-m", "charter", *map(str, args)], capture_output=True, text=True,
+            env={**os.environ, "PYTHONPATH": str(ROOT / "src")})
+        self.err = result.stderr
+        return result.returncode, result.stdout.strip()
 
     def save(self, name, document):
         path = self.dir / name
@@ -111,6 +115,16 @@ class Intent(CharterTest):
         self.spec["behaviours"] = []
         self.assertEqual(self.lint()[0], 2)
 
+    def test_missing_field_is_an_error(self):
+        del self.spec["open_questions"]
+        self.assertEqual(self.lint()[0], 2)
+
+    def test_duplicate_field_is_an_error(self):
+        path = self.save("spec.json", self.spec)
+        path.write_text(path.read_text().replace("{", '{"intent": "Another one.", ', 1))
+        self.assertEqual(self.charter("lint", path)[0], 2)
+        self.assertIn("duplicate", self.err)
+
 
 class Orders(CharterTest):
     def test_records_a_failing_baseline_and_release_off(self):
@@ -147,6 +161,10 @@ class Orders(CharterTest):
     def test_never_overwrites_an_order(self):
         self.order()
         self.assertEqual(self.order(), 2)
+
+    def test_printed_digest_is_of_the_exact_file(self):
+        self.order()
+        self.assertEqual(self.digest, sha256(self.dir / "order.json"))
 
 
 class Work(CharterTest):
@@ -237,6 +255,17 @@ class Work(CharterTest):
         self.assertEqual(self.read_receipt()["checks"][1]["detail"], "by request: slow today")
         self.assertEqual(self.gate("review"), 1)
 
+    def test_check_output_is_shown_but_kept_out_of_the_receipt(self):
+        (self.work / "slugify.py").write_text("print('synthetic-private-text')\n")
+        self.assertEqual(self.check(), 1)
+        self.assertIn("synthetic-private-text", self.err)
+        self.assertNotIn("synthetic-private-text", self.receipt.read_text())
+
+    def test_malformed_claim_gets_no_receipt(self):
+        self.solve()
+        self.assertEqual(self.check(result="probably"), 2)
+        self.assertFalse(self.receipt.exists())
+
     def test_symlink_is_refused(self):
         (self.work / "slugify.py").unlink()
         (self.work / "slugify.py").symlink_to(self.base / "slugify.py")
@@ -307,10 +336,9 @@ class Gates(CharterTest):
         self.assertEqual(self.check(), 0, self.err)
 
     def authorization(self, **changes):
-        from charter.documents import digest
         return self.save("authorization.json", {
             "charter": "charter/authorization/v0", "action": "release",
-            "receipt": digest(self.receipt.read_bytes()), "authorized_by": "Example Person",
+            "receipt": sha256(self.receipt), "authorized_by": "Example Person",
             **changes})
 
     def test_accepted_work_may_go_to_review_but_not_release(self):
@@ -336,6 +364,14 @@ class Gates(CharterTest):
             with self.subTest(changes):
                 path = self.authorization(**changes)
                 self.assertEqual(self.gate("release", "--authorization", path), code)
+
+    def test_receipt_for_another_order_does_not_open_the_gate(self):
+        self.accept()
+        receipt = self.read_receipt()
+        receipt["order"] = "sha256:0"
+        self.receipt.write_text(json.dumps(receipt))
+        self.assertEqual(self.gate("review"), 1)
+        self.assertIn("different order", self.err)
 
     def test_edited_verdict_does_not_open_the_gate(self):
         self.order()

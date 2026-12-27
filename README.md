@@ -68,9 +68,20 @@ To see a rejection, edit `$demo/work/checks/observe.py` and run the check again 
 
 The document formats, verdicts and exit codes are in [docs/contract.md](docs/contract.md).
 
-## Tests
+## Charter's own spec
+
+Charter describes itself in its own format:
+
+- [.humans/product.md](.humans/product.md) says what it is for. The [constitution](.humans/constitution.md) and [rulings](.humans/rulings.md) sit beside it.
+- [.spec/spec.json](.spec/spec.json) lists what v0 guarantees, and names the tests behind each guarantee.
+- [.spec/gaps.md](.spec/gaps.md) lists what it does not guarantee.
+- [.spec/bootstrap.md](.spec/bootstrap.md) explains why v0 came before its spec, and what that leaves unproven.
 
 ```sh
+# One line for each guarantee
+uv run python .spec/verify.py
+
+# Every test, including those for the spec itself
 uv run python -m unittest discover -s tests
 ```
 
