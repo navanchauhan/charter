@@ -9,6 +9,16 @@ ORDER = "charter/order/v0"
 CLAIM = "charter/claim/v0"
 RECEIPT = "charter/receipt/v0"
 AUTHORIZATION = "charter/authorization/v0"
+INVENTORY = "charter/inventory/v0"
+ADOPTION = "charter/adoption/v0"
+RECONSTRUCTION = "charter/reconstruction/v0"
+PACKAGE = "charter/package/v0"
+BUILD = "charter/build/v0"
+RATCHET = "charter/ratchet/v0"
+
+# Written as {oracle} and {build} in a check's argv, and replaced by read-only folders.
+ORACLE = "oracle"
+BUILD_OUTPUT = "build"
 
 
 class Invalid(Exception):
@@ -79,6 +89,10 @@ def kind(document: dict, expected: str) -> None:
         raise Invalid(f'expected "charter": "{expected}", got {document.get("charter")!r}')
 
 
+def uses(check: dict, folder: str) -> bool:
+    return any("{" + folder + "}" in argument for argument in check["argv"])
+
+
 def relative(path: str, where: str) -> None:
     pure = PurePosixPath(path)
     if pure.is_absolute() or ".." in pure.parts or str(pure) != path or path == ".":
@@ -109,7 +123,7 @@ def validate_spec(spec: dict) -> None:
         fields(check, where, {"id": str, "argv": list, "files": list, "timeout_s": int})
         if not check["argv"] or not all(isinstance(a, str) for a in check["argv"]):
             raise Invalid(f"{where}.argv must be a non-empty list of strings")
-        if not check["files"]:
+        if not check["files"] and not uses(check, ORACLE):
             raise Invalid(f"{where}.files must list the files that do the judging")
         strings(check["files"], f"{where}.files")
         for path in check["files"]:
@@ -147,17 +161,21 @@ def validate_spec(spec: dict) -> None:
         raise Invalid(f"checks not tied to any behavior: {', '.join(sorted(unused))}")
 
 
+def validate_scope(scope: list, where: str) -> None:
+    strings(scope, where)
+    for entry in scope:
+        plain = entry.removesuffix("/**")
+        relative(plain, where)
+        if "*" in plain:
+            raise Invalid(f"{where}: {entry!r} must be an exact path or end in /**")
+
+
 def validate_permissions(permissions: dict, spec: dict) -> None:
     fields(permissions, "permissions", {"edit": list, "run": list, "release": str})
     if not permissions["edit"]:
         raise Invalid("permissions.edit is empty: name at least one path the work may change")
-    for name in ("edit", "run"):
-        strings(permissions[name], f"permissions.{name}")
-    for entry in permissions["edit"]:
-        plain = entry.removesuffix("/**")
-        relative(plain, "permissions.edit")
-        if "*" in plain:
-            raise Invalid(f"permissions.edit: {entry!r} must be an exact path or end in /**")
+    validate_scope(permissions["edit"], "permissions.edit")
+    strings(permissions["run"], "permissions.run")
     if permissions["release"] not in ("off", "explicit"):
         raise Invalid('permissions.release must be "off" or "explicit"')
 
@@ -174,11 +192,33 @@ def validate_permissions(permissions: dict, spec: dict) -> None:
 
 def validate_order(order: dict) -> None:
     fields(order, "order", {
-        "charter": str, "spec": dict, "permissions": dict, "base": dict, "baseline": dict,
+        "charter": str, "spec": dict, "permissions": dict,
+        "base": dict, "base_commit": str, "baseline": dict,
+        "oracle": dict, "build": dict, "ratchet": str,
     })
     kind(order, ORDER)
     validate_spec(order["spec"])
     validate_permissions(order["permissions"], order["spec"])
+    if order["build"]:
+        validate_build(order["build"])
+
+
+def validate_build(build: dict) -> None:
+    fields(build, "build", {"charter": str, "argv": list, "timeout_s": int})
+    kind(build, BUILD)
+    if not build["argv"] or not all(isinstance(a, str) for a in build["argv"]):
+        raise Invalid("build.argv must be a non-empty list of strings")
+    if build["timeout_s"] < 1:
+        raise Invalid("build.timeout_s must be at least 1")
+
+
+def validate_ratchet(record: dict) -> None:
+    fields(record, "ratchet", {
+        "charter": str, "from_commit": str, "from_tree": str, "to_commit": str, "to_tree": str,
+        "to_oracle_tree": str, "new_spec": str, "scope": list, "changed": dict, "added": list,
+        "exceptions": dict,
+    })
+    kind(record, RATCHET)
 
 
 def validate_claim(claim: dict) -> None:
@@ -191,11 +231,16 @@ def validate_claim(claim: dict) -> None:
 
 def validate_receipt(receipt: dict) -> None:
     fields(receipt, "receipt", {
-        "charter": str, "order": str, "verdict": str, "claimed": str,
-        "base_tree": str, "candidate_tree": str, "changed": dict, "ignored": list,
-        "violations": list, "checks": list, "isolation": str,
+        "charter": str, "order": str, "verdict": str, "claim": str, "claimed": str,
+        "base_commit": str, "base_tree": str, "candidate_commit": str, "candidate_tree": str,
+        "changed": dict, "ignored": list, "violations": list, "checks": list, "isolation": dict,
+        "oracle": dict, "build": dict,
     })
     kind(receipt, RECEIPT)
+    fields(receipt["isolation"], "receipt.isolation",
+           {"mode": str, "extra_reads": list, "note": str})
+    if receipt["build"]:
+        fields(receipt["build"], "receipt.build", {"status": str, "detail": str, "artifact": str})
     for index, check in enumerate(receipt["checks"]):
         fields(check, f"receipt.checks[{index}]", {"id": str, "status": str, "detail": str})
 
@@ -207,3 +252,45 @@ def validate_authorization(authorization: dict) -> None:
     kind(authorization, AUTHORIZATION)
     if not authorization["authorized_by"].strip():
         raise Invalid("authorization.authorized_by is empty")
+
+
+INTERFACE = {
+    "api": "What can other programs or people call, and what does each call return?",
+    "data": "What data does it read, write or keep, and in what format?",
+    "ui": "What does a person see and do?",
+    "errors": "What happens when something goes wrong, and how is that reported?",
+}
+PRESERVED = {
+    "compatibility": "What must keep working for people who already use it?",
+    "migrations": "What existing data or usage must carry over, and how?",
+    "non_goals": "What should a rebuild leave out?",
+    "open_decisions": "What may whoever rebuilds it decide for themselves?",
+}
+
+
+def validate_reconstruction(plan: dict) -> None:
+    """Raise Invalid if malformed, NeedsAnswer if a rebuilder would have to guess."""
+    fields(plan, "reconstruction", {
+        "charter": str, "id": str, "given": list, "withheld": list, "reference": list,
+        "interface": dict, "visual_evidence": list, **{name: list for name in PRESERVED},
+    })
+    kind(plan, RECONSTRUCTION)
+    fields(plan["interface"], "reconstruction.interface", {name: list for name in INTERFACE})
+    for name in ("given", "withheld", "reference"):
+        if not plan[name]:
+            raise Invalid(f"reconstruction.{name} is empty")
+        validate_scope(plan[name], f"reconstruction.{name}")
+
+    questions = []
+    answers = {name: plan["interface"][name] for name in INTERFACE}
+    answers |= {name: plan[name] for name in PRESERVED}
+    for name, question in (INTERFACE | PRESERVED).items():
+        strings(answers[name], f"reconstruction {name}")
+        if not answers[name]:
+            questions.append(f'{plan["id"]}: {question} If none, write "None:" and why.')
+    for index, item in enumerate(plan["visual_evidence"]):
+        fields(item, f"reconstruction.visual_evidence[{index}]", {"file": str, "shows": str})
+    if not plan["visual_evidence"] and not all(a.startswith("None:") for a in answers["ui"]):
+        questions.append(f'{plan["id"]}: Which file shows what a person should see?')
+    if questions:
+        raise NeedsAnswer(questions)

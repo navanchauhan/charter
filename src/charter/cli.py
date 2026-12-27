@@ -4,12 +4,15 @@ import argparse
 import sys
 from pathlib import Path
 
-from charter import core
+from charter import adoption, core, ratchet, reconstruction, signing, workspace
 from charter import documents as docs
+from charter.bench import Bench
+from charter.isolation import Isolation
 
 OK, REJECTED, INVALID, NEEDS_ANSWER, INCOMPLETE, NO_CHANGE = range(6)
 VERDICT_EXIT = {
     "accepted": OK, "rejected": REJECTED, "incomplete": INCOMPLETE, "no_change": NO_CHANGE,
+    "holds": OK, "does_not_hold": REJECTED,
 }
 
 
@@ -17,24 +20,70 @@ def say(message: str) -> None:
     print(message, file=sys.stderr)
 
 
-def writable(path: str, *trees: str) -> Path:
-    """Refuse to overwrite a document or to write into a tree that is being judged."""
+def outside(path, *trees: str) -> Path:
+    """Refuse a path inside a directory that is being judged."""
     target = Path(path).resolve()
-    if target.exists():
-        raise docs.Invalid(f"{path} already exists")
-    if not target.parent.is_dir():
-        raise docs.Invalid(f"{target.parent} is not a directory")
     for tree in trees:
         if target.is_relative_to(Path(tree).resolve()):
-            raise docs.Invalid(f"{path} is inside {tree}; keep documents outside the work")
+            raise docs.Invalid(f"{path} is inside {tree}; keep documents and keys outside the work")
     return target
 
 
-def write(target: Path, document: dict) -> str:
+def writable(path: str, *trees: str) -> Path:
+    """Refuse to overwrite a document or to write into a tree that is being judged."""
+    target = outside(path, *trees)
+    for taken in (target, Path(f"{target}.sig")):
+        if taken.exists():
+            raise docs.Invalid(f"{taken} already exists")
+    if not target.parent.is_dir():
+        raise docs.Invalid(f"{target.parent} is not a directory")
+    return target
+
+
+def write(target: Path, document: dict, key: str | None = None) -> str:
     data = docs.encode(document)
+    # Sign first, so a problem with the key leaves nothing behind.
+    signature = signing.sign(data, key, document["charter"]) if key else None
     with target.open("xb") as file:
         file.write(data)
+    if signature:
+        with Path(f"{target}.sig").open("xb") as file:
+            file.write(signature)
     return docs.digest(data)
+
+
+def make_bench(args, build: dict | None, *protected) -> Bench:
+    isolation = Isolation(args.isolation, args.allow_read, list(protected))
+    return Bench(isolation, args.oracle, build)
+
+
+def load_build(args) -> dict | None:
+    if not args.build:
+        return None
+    build, _ = docs.load(args.build)
+    docs.validate_build(build)
+    return build
+
+
+def reasons(entries: list[str], option: str) -> dict[str, str]:
+    result = {}
+    for entry in entries:
+        name, _, reason = entry.partition("=")
+        if not reason.strip():
+            raise docs.Invalid(f"{option} needs NAME=REASON")
+        result[name] = reason
+    return result
+
+
+def report(build: dict, results: list, outputs: dict) -> None:
+    if build:
+        say(f"build: {build['status']} ({build['detail']}) {build['artifact']}")
+        if build["status"] != "passed":
+            say(outputs["build"].rstrip()[-2000:])
+    for result in results:
+        say(f"{result['id']}: {result['status']} ({result['detail']})")
+        if result["status"] != "passed" and (output := outputs.get(result["id"])):
+            say(output.rstrip()[-2000:])
 
 
 def lint(args) -> int:
@@ -44,88 +93,250 @@ def lint(args) -> int:
     return OK
 
 
-def order(args) -> int:
-    target = writable(args.out, args.base)
+def discover(args) -> int:
+    target = writable(args.draft, args.tree) if args.draft else None
+    inventory = adoption.discover(args.tree)
+    print(docs.encode(inventory).decode(), end="")
+    if target:
+        write(target, adoption.draft_spec(inventory, args.id))
+    return OK
+
+
+def adopt(args) -> int:
+    target = writable(args.out, args.tree, *filter(None, [args.oracle]))
+    if args.key:
+        outside(args.key, args.tree)
     spec, _ = docs.load(args.spec)
-    document = core.make_order(spec, args.base, args.edit, args.run, args.release)
+    document, outputs = adoption.adopt(
+        spec, args.tree, args.run, make_bench(args, load_build(args), args.key, target))
+    report(document["build_result"], document["checks"], outputs)
+    print(document["verdict"], write(target, document, args.key))
+    return VERDICT_EXIT[document["verdict"]]
+
+
+def order(args) -> int:
+    target = writable(args.out, args.base, *filter(None, [args.oracle]))
+    spec, _ = docs.load(args.spec)
+    document = core.make_order(
+        spec, args.base, args.edit, args.run, args.release,
+        make_bench(args, load_build(args), target),
+        docs.load(args.after) if args.after else None)
     for name, status in document["baseline"].items():
         say(f"baseline {name}: {status}")
     print(write(target, document))
     return OK
 
 
-def check(args) -> int:
-    target = writable(args.receipt, args.base, args.candidate)
-    skip = {}
-    for entry in args.skip:
-        name, _, reason = entry.partition("=")
-        if not reason:
-            raise docs.Invalid("--skip needs CHECK=REASON")
-        skip[name] = reason
+def judge(args, *protected) -> dict:
     document = core.open_order(args.order, args.digest)
-    claim, _ = docs.load(args.claim)
+    claim, claim_digest = docs.load(args.claim)
     receipt, outputs = core.check_work(
-        document, args.digest, args.base, args.candidate, claim, skip
-    )
+        document, args.digest, args.base, args.candidate, claim, claim_digest,
+        reasons(args.skip, "--skip"),
+        make_bench(args, document["build"], args.order, args.receipt, *protected))
     for violation in receipt["violations"]:
         say(f"violation: {violation}")
-    for result in receipt["checks"]:
-        say(f"{result['id']}: {result['status']} ({result['detail']})")
-        if result["status"] != "passed" and (output := outputs.get(result["id"])):
-            say(output.rstrip()[-2000:])
-    receipt_digest = write(target, receipt)
-    print(receipt["verdict"], receipt_digest)
+    report(receipt["build"], receipt["checks"], outputs)
+    return receipt
+
+
+def check(args) -> int:
+    target = writable(args.receipt, args.base, args.candidate, *filter(None, [args.oracle]))
+    if args.key:
+        outside(args.key, args.base, args.candidate)
+    receipt = judge(args, args.key)
+    print(receipt["verdict"], write(target, receipt, args.key))
     return VERDICT_EXIT[receipt["verdict"]]
+
+
+def replay(args) -> int:
+    recorded, _ = docs.load(args.receipt)
+    docs.validate_receipt(recorded)
+    receipt = judge(args)
+    if different := sorted(name for name in receipt if receipt[name] != recorded[name]):
+        raise docs.Refused(f"the receipt does not match a new run: {', '.join(different)}")
+    print("reproduced")
+    return OK
+
+
+def raise_bar(args) -> int:
+    target = writable(args.out, args.start, args.to)
+    old, new = (docs.load(path)[0] for path in (args.old, args.new))
+    if bool(args.from_oracle) != bool(args.to_oracle):
+        raise docs.Invalid("give both --from-oracle and --to-oracle, or neither")
+    oracles = (args.from_oracle, args.to_oracle) if args.from_oracle else None
+    record = ratchet.compare(old, new, (args.start, args.to), oracles, args.scope,
+                             reasons(args.exception, "--exception"))
+    say(f"added: {', '.join(record['added']) or 'nothing'}")
+    for name, exception in record["exceptions"].items():
+        say(f"exception: {name} {exception['what']}: {exception['reason']}")
+    print(write(target, record, args.key))
+    return OK
+
+
+def export(args) -> int:
+    targets = [writable(path, args.tree) for path in (args.package, args.judge)]
+    if targets[0].is_relative_to(targets[1]) or targets[1].is_relative_to(targets[0]):
+        raise docs.Invalid("--package and --judge must be separate folders")
+    plan, _ = docs.load(args.plan)
+    spec, _ = docs.load(args.spec)
+    *trees, opaque = reconstruction.export(plan, spec, args.tree)
+    for name, target, tree in zip(("package", "judge"), targets, trees):
+        target.mkdir()
+        workspace.write_tree(tree, target)
+        print(name, workspace.tree_digest(tree))
+    for path in opaque:
+        say(f"not text, so a person must check it for leaks: {path}")
+    return OK
+
+
+def probe(args) -> int:
+    for action, happened in Isolation("sandbox", [], []).probe().items():
+        print(f"{action}: {'allowed' if happened == 'yes' else 'blocked'}")
+    return OK
+
+
+def authorize(args) -> int:
+    receipt, receipt_digest = docs.load(args.receipt)
+    docs.validate_receipt(receipt)
+    document = {"charter": docs.AUTHORIZATION, "action": "release",
+                "receipt": receipt_digest, "authorized_by": args.name}
+    docs.validate_authorization(document)
+    print(write(writable(args.out), document, args.key))
+    return OK
 
 
 def gate(args) -> int:
     document = core.open_order(args.order, args.digest)
     receipt, receipt_digest = docs.load(args.receipt)
-    authorization = docs.load(args.authorization)[0] if args.authorization else None
-    core.gate(args.action, document, args.digest, receipt, receipt_digest, authorization)
+    verifier = signing.signer(args.receipt, docs.RECEIPT, args.signers) if args.signers else None
+    core.gate(args.action, document, args.digest, receipt, args.candidate, verifier)
+    if args.action == "release":
+        if not args.authorization:
+            raise docs.Refused("release needs a separate authorization for this receipt")
+        authorization, _ = docs.load(args.authorization)
+        signer = signing.signer(args.authorization, docs.AUTHORIZATION, args.signers)
+        core.authorize(authorization, receipt_digest, verifier, signer)
     print(f"{args.action} permitted")
+    say(f"receipt signed by: {verifier or 'not established'}; "
+        f"checks ran in: {receipt['isolation']['mode']} mode")
     say("Charter does not perform it.")
     return OK
 
 
 def parser() -> argparse.ArgumentParser:
-    root = argparse.ArgumentParser(prog="charter", description=__doc__)
+    root = argparse.ArgumentParser(
+        prog="charter", description=__doc__,
+        epilog="TREE is a directory, or REPOSITORY@COMMIT with a full commit id.")
     commands = root.add_subparsers(required=True)
 
-    command = commands.add_parser("lint", help="is the spec complete, or what must be answered?")
-    command.add_argument("spec")
-    command.set_defaults(handler=lint)
+    def add(name, handler, help):
+        command = commands.add_parser(name, help=help)
+        command.set_defaults(handler=handler)
+        return command
 
-    command = commands.add_parser("order", help="pin a spec, base and permissions; print the digest")
+    def add_isolation(command):
+        command.add_argument("--isolation", choices=("local", "sandbox"), default="local",
+                             help="sandbox: enforced by the operating system, or refused")
+        command.add_argument("--allow-read", action="append", default=[], metavar="PATH",
+                             help="extra folder that sandboxed checks may read, such as a compiler")
+
+        command.add_argument("--oracle", metavar="TREE",
+                             help="checks kept outside the project; {oracle} in a check's argv")
+
+    def add_build(command):
+        command.add_argument("--build", help="build document; its output is {build} in argv")
+
+    def add_judging(command):
+        command.add_argument("order")
+        command.add_argument("--digest", required=True,
+                             help="order digest, kept by whoever issued it")
+        command.add_argument("--base", required=True, metavar="TREE")
+        command.add_argument("--candidate", required=True, metavar="TREE")
+        command.add_argument("--claim", required=True)
+        command.add_argument("--skip", action="append", default=[], metavar="CHECK=REASON",
+                             help="leave a check out; the work can then not be accepted")
+        add_isolation(command)
+
+    command = add("lint", lint, "is the spec complete, or what must be answered?")
     command.add_argument("spec")
-    command.add_argument("--base", required=True, help="tree the work starts from")
+
+    command = add("discover", discover, "list a project's likely intent, spec and checks")
+    command.add_argument("tree", metavar="TREE")
+    command.add_argument("--draft", help="also write a draft spec that asks what is missing here")
+    command.add_argument("--id", default="project", help="id for the draft spec")
+
+    command = add("adopt", adopt, "record which checks of a finished spec hold today")
+    command.add_argument("spec")
+    command.add_argument("--tree", required=True, metavar="TREE")
+    command.add_argument("--run", action="append", default=[], metavar="CHECK")
+    command.add_argument("--out", required=True)
+    command.add_argument("--key", help="ssh private key to sign the record with")
+    add_isolation(command)
+    add_build(command)
+
+    command = add("ratchet", raise_bar, "record a stage that changes only the spec and checks")
+    command.add_argument("old", help="spec before the stage")
+    command.add_argument("new", help="spec after the stage")
+    command.add_argument("--from", dest="start", required=True, metavar="TREE")
+    command.add_argument("--to", required=True, metavar="TREE")
+    command.add_argument("--from-oracle", metavar="TREE")
+    command.add_argument("--to-oracle", metavar="TREE")
+    command.add_argument("--scope", action="append", required=True, metavar="PATH",
+                         help="path this stage may change: exact, or DIR/**")
+    command.add_argument("--exception", action="append", default=[], metavar="NAME=REASON",
+                         help="allow a change to an existing guarantee, and record why")
+    command.add_argument("--out", required=True)
+    command.add_argument("--key", help="ssh private key to sign the record with")
+
+    command = add("order", order, "pin a spec, base and permissions; print the digest")
+    command.add_argument("spec")
+    command.add_argument("--base", required=True, metavar="TREE", help="where the work starts")
     command.add_argument("--edit", action="append", required=True, metavar="PATH",
                          help="path the work may change: exact, or DIR/**")
     command.add_argument("--run", action="append", required=True, metavar="CHECK",
                          help="check that may be run")
     command.add_argument("--release", choices=("off", "explicit"), default="off",
                          help="explicit: a later, separate authorization may permit release")
+    command.add_argument("--after", metavar="RATCHET",
+                         help="require the order to start where this ratchet stage ended")
     command.add_argument("--out", required=True)
-    command.set_defaults(handler=order)
+    add_isolation(command)
+    add_build(command)
 
-    command = commands.add_parser("check", help="judge a candidate tree and write a receipt")
-    command.add_argument("order")
-    command.add_argument("--digest", required=True, help="order digest, kept by whoever issued it")
-    command.add_argument("--base", required=True)
-    command.add_argument("--candidate", required=True)
-    command.add_argument("--claim", required=True)
-    command.add_argument("--skip", action="append", default=[], metavar="CHECK=REASON",
-                         help="leave a check out; the work can then not be accepted")
+    command = add("check", check, "judge a candidate and write a receipt")
+    add_judging(command)
     command.add_argument("--receipt", required=True, help="where to write the receipt")
-    command.set_defaults(handler=check)
+    command.add_argument("--key", help="ssh private key to sign the receipt with")
 
-    command = commands.add_parser("gate", help="is a next step permitted? never performs it")
+    command = add("replay", replay, "judge again and require the same receipt")
+    add_judging(command)
+    command.add_argument("--receipt", required=True, help="the receipt to reproduce")
+
+    command = add("authorize", authorize, "write a signed release authorization for a receipt")
+    command.add_argument("receipt")
+    command.add_argument("--name", required=True, help="the signer's name in the signers file")
+    command.add_argument("--key", required=True, help="ssh private key, not the receipt's")
+    command.add_argument("--out", required=True)
+
+    command = add("gate", gate, "is a next step permitted? never performs it")
     command.add_argument("action", choices=("review", "release"))
     command.add_argument("order")
     command.add_argument("receipt")
     command.add_argument("--digest", required=True)
+    command.add_argument("--candidate", required=True, metavar="TREE",
+                         help="the work about to be reviewed or released")
+    command.add_argument("--signers", help="ssh allowed-signers file; requires a signed receipt")
     command.add_argument("--authorization")
-    command.set_defaults(handler=gate)
+
+    command = add("export", export, "package a project to be rebuilt without its source")
+    command.add_argument("plan")
+    command.add_argument("spec")
+    command.add_argument("--tree", required=True, metavar="TREE")
+    command.add_argument("--package", required=True, help="new folder for whoever rebuilds it")
+    command.add_argument("--judge", required=True, help="new folder with the withheld checks")
+
+    add("probe", probe, "show whether checks can be isolated on this machine")
     return root
 
 
