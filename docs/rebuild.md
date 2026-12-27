@@ -52,7 +52,7 @@ Some projects publish the tables of their database and also have the same text i
 ]
 ```
 
-The field may be left out. Only `CREATE TABLE` and `CREATE INDEX` statements that SQLite accepts qualify, and the exact line `PRAGMA foreign_keys = ON;`, and `sqlite-ddl` is the only format. The export is refused if:
+The field may be left out. Only `CREATE TABLE` and `CREATE INDEX` statements that SQLite accepts qualify, along with the exact line `PRAGMA foreign_keys = ON;`. `sqlite-ddl` is the only format. The export is refused if:
 
 - the file is not in `given`, or its bytes do not match `digest`
 - it holds anything else, such as a query, trigger, view, inserted row, transaction or any other setting, or the same setting written differently

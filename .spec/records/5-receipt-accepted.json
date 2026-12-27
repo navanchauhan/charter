@@ -1,0 +1,189 @@
+{
+  "base_commit": "0e4b7fc563b1bce1deaa8303a36309b5e1a54e2c",
+  "base_tree": "sha256:e441ea97475da8375f6d7a45549310ff8b535a606e585ac0b264df6a45e99c02",
+  "build": {},
+  "candidate_commit": "78572c518359d7b8ac3b43528b5d8acfb77e4a43",
+  "candidate_tree": "sha256:c54f7dc07d69e2f53588f5f91a5bf2ea825cbd3d76b0aa994d0011969145cad1",
+  "changed": {
+    "src/charter/cli.py": "modified",
+    "src/charter/contracts.py": "modified",
+    "src/charter/core.py": "modified",
+    "src/charter/graph.py": "modified",
+    "src/charter/verdict.py": "modified"
+  },
+  "charter": "charter/receipt/v0",
+  "checks": [
+    {
+      "detail": "exit code 0",
+      "id": "intent",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "strict-documents",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "failing-first",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "pins",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "scope",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "claims",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "honest-results",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "separate-copies",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "kept-documents",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "permissions",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "gate-rechecks",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "walkthrough",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "exact-commits",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "signatures",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "replay",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "enforced-isolation",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "trusted-release",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "adoption",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "portable-requirements",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "rebuild-package",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "rebuild-in-any-language",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "same-work",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "could-not-run",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "external-oracle",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "offline-build",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "staged-ratchet",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "readable-tools",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "standing-requirements",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "separate-guest",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "shared-contracts",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "work-graph",
+      "status": "passed"
+    },
+    {
+      "detail": "exit code 0",
+      "id": "signing-needs-isolation",
+      "status": "passed"
+    }
+  ],
+  "claim": "sha256:7167c4e7b79b8b5c2e369dd01d92cefcacb2d58248f926bf3d7614f85478c31c",
+  "claimed": "done",
+  "ignored": [],
+  "isolation": {
+    "extra_reads": [],
+    "mode": "local",
+    "note": "Fresh temporary copy per check and a reduced environment. Not isolated: checks can use the network and read or change any file this user can."
+  },
+  "oracle": {},
+  "order": "sha256:bd536ca9b7e95c6abb10b80d6b8d34edb7c75b6d2201c77ff1ef6e319ae712a3",
+  "verdict": "accepted",
+  "violations": []
+}

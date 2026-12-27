@@ -1,0 +1,53 @@
+{
+  "added": [
+    "signing-needs-isolation"
+  ],
+  "changed": {
+    ".spec/gaps.md": "modified",
+    ".spec/spec.json": "modified",
+    "README.md": "modified",
+    "docs/contract.md": "modified",
+    "docs/graph.md": "modified",
+    "docs/rebuild.md": "modified",
+    "tests/test_graph.py": "modified",
+    "tests/test_shared.py": "modified",
+    "tests/test_signing.py": "added",
+    "tests/test_trust.py": "modified"
+  },
+  "charter": "charter/ratchet/v0",
+  "exceptions": {
+    "behavior:shared-contracts": {
+      "reason": "The owner's delegate allowed exactly one setting, which real schemas start with.",
+      "what": "changed"
+    },
+    "check:shared-contracts": {
+      "reason": "One test was added to it. None was removed.",
+      "what": "changed"
+    },
+    "file:tests/test_graph.py": {
+      "reason": "Its receipts are now signed in the sandbox, because signing in local mode is refused.",
+      "what": "modified"
+    },
+    "file:tests/test_shared.py": {
+      "reason": "Adds the test for that setting. No existing test changed.",
+      "what": "modified"
+    },
+    "file:tests/test_trust.py": {
+      "reason": "Its receipts are now signed in the sandbox. The receipt from local mode is signed by hand, and is still refused.",
+      "what": "modified"
+    }
+  },
+  "from_commit": "0130b1e2c9c952c9a3594c3c4257b732d526107e",
+  "from_tree": "sha256:444c62b1213b018c70c04eb1a964499a2c1914f4eaa55ce7b1777dc236ad190a",
+  "new_spec": "sha256:2e6353915dc25a0a4b3189eb7630e36e5a3cfa25406fbe198c8e1201ad09a61b",
+  "scope": [
+    ".spec/**",
+    "docs/**",
+    "templates/**",
+    "tests/**",
+    "README.md"
+  ],
+  "to_commit": "0e4b7fc563b1bce1deaa8303a36309b5e1a54e2c",
+  "to_oracle_tree": "",
+  "to_tree": "sha256:e441ea97475da8375f6d7a45549310ff8b535a606e585ac0b264df6a45e99c02"
+}
