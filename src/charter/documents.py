@@ -1,7 +1,11 @@
-"""Shapes of the JSON documents. Unknown or missing fields are errors, never defaults."""
+"""Shapes of the JSON documents. Unknown or missing fields are errors, never defaults.
+
+The two fields added since v0 began may be left out, so that older documents stay valid.
+"""
 
 import hashlib
 import json
+import re
 from pathlib import Path, PurePosixPath
 
 SPEC = "charter/spec/v0"
@@ -15,6 +19,7 @@ RECONSTRUCTION = "charter/reconstruction/v0"
 PACKAGE = "charter/package/v0"
 BUILD = "charter/build/v0"
 RATCHET = "charter/ratchet/v0"
+GRAPH = "charter/graph/v0"
 
 # Written as {oracle} and {build} in a check's argv, and replaced by read-only folders.
 ORACLE = "oracle"
@@ -64,11 +69,12 @@ def _unique(pairs):
     return result
 
 
-def fields(value, where: str, shape: dict) -> None:
+def fields(value, where: str, shape: dict, optional: dict | None = None) -> None:
     if not isinstance(value, dict):
         raise Invalid(f"{where} must be an object")
     if missing := shape.keys() - value.keys():
         raise Invalid(f"{where} is missing: {', '.join(sorted(missing))}")
+    shape = shape | {k: v for k, v in (optional or {}).items() if k in value}
     if unknown := value.keys() - shape.keys():
         raise Invalid(f"{where} has unknown fields: {', '.join(sorted(unknown))}")
     for name, kind in shape.items():
@@ -196,12 +202,38 @@ def validate_order(order: dict) -> None:
         "charter": str, "spec": dict, "permissions": dict,
         "base": dict, "base_commit": str, "baseline": dict,
         "oracle": dict, "build": dict, "ratchet": str,
-    })
+    }, optional={"graph": dict})
     kind(order, ORDER)
     validate_spec(order["spec"])
     validate_permissions(order["permissions"], order["spec"])
     if order["build"]:
         validate_build(order["build"])
+    if "graph" in order:
+        fields(order["graph"], "order.graph", {"node": str, "needs": dict})
+        if not order["base_commit"]:
+            raise Invalid("order.graph needs a base commit")
+
+
+def validate_graph(graph: dict) -> None:
+    fields(graph, "graph", {"charter": str, "id": str, "nodes": list})
+    kind(graph, GRAPH)
+    if not graph["nodes"]:
+        raise Invalid("graph.nodes is empty")
+    for index, node in enumerate(graph["nodes"]):
+        where = f"graph.nodes[{index}]"
+        fields(node, where, {"id": str, "needs": list, "spec": str, "edit": list})
+        # Each one also names a folder of evidence.
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", node["id"]):
+            raise Invalid(f"{where}.id must be a plain name of a-z, 0-9 and -")
+        strings(node["needs"], f"{where}.needs")
+        if node["spec"] and not re.fullmatch(r"sha256:[0-9a-f]{64}", node["spec"]):
+            raise Invalid(f"{where}.spec must be a digest, or empty if undecided")
+        validate_scope(node["edit"], f"{where}.edit")
+    names = [node["id"] for node in graph["nodes"]]
+    strings(names, "graph node ids")
+    for node in graph["nodes"]:
+        if unknown := set(node["needs"]) - set(names):
+            raise Invalid(f"{node['id']} needs an unknown stage: {', '.join(sorted(unknown))}")
 
 
 def validate_build(build: dict) -> None:
@@ -274,8 +306,15 @@ def validate_reconstruction(plan: dict) -> None:
     fields(plan, "reconstruction", {
         "charter": str, "id": str, "given": list, "withheld": list, "reference": list,
         "interface": dict, "visual_evidence": list, **{name: list for name in PRESERVED},
-    })
+    }, optional={"shared_contracts": list})
     kind(plan, RECONSTRUCTION)
+    for index, item in enumerate(plan.get("shared_contracts", [])):
+        where = f"reconstruction.shared_contracts[{index}]"
+        fields(item, where, {"file": str, "digest": str, "format": str, "reason": str})
+        if item["format"] != "sqlite-ddl":
+            raise Invalid(f"{where}.format must be sqlite-ddl")
+        if not item["reason"].strip():
+            raise Invalid(f"{where} needs a reason")
     fields(plan["interface"], "reconstruction.interface", {name: list for name in INTERFACE})
     for name in ("given", "withheld", "reference"):
         if not plan[name]:

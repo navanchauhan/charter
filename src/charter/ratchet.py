@@ -5,7 +5,7 @@ from charter import workspace
 from charter.documents import Invalid, Refused
 
 
-def _weakened(old: dict, new: dict) -> dict[str, str]:
+def weakened(old: dict, new: dict) -> dict[str, str]:
     """What the new spec takes away from the old one, by name."""
     found = {}
     if old["intent"] != new["intent"]:
@@ -37,21 +37,21 @@ def compare(old: dict, new: dict, trees: tuple, oracles: tuple | None, scope: li
     if out := [path for path in changed if not docs.in_scope(path, scope)]:
         raise Refused(f"this stage may only change the spec and checks, not: {', '.join(out)}")
 
-    weakened = _weakened(old, new)
+    lost = weakened(old, new)
     judging = {path for check in old["checks"] for path in check["files"]}
-    weakened |= {f"file:{path}": how for path, how in changed.items() if path in judging}
+    lost |= {f"file:{path}": how for path, how in changed.items() if path in judging}
     if any(docs.uses(check, docs.ORACLE) for check in old["checks"]):
         if not oracles:
             raise Invalid("the old spec uses an oracle: give --from-oracle and --to-oracle")
         first, second = map(workspace.read_source, oracles)
-        weakened |= {f"oracle:{path}": how
+        lost |= {f"oracle:{path}": how
                      for path, how in workspace.changes(first.tree, second.tree).items()
                      if how != "added"}
-    if unexplained := sorted(weakened.keys() - exceptions.keys()):
+    if unexplained := sorted(lost.keys() - exceptions.keys()):
         raise Refused("existing guarantees were touched; a person must allow each with "
                       "--exception NAME=REASON: "
-                      + ", ".join(f"{name} ({weakened[name]})" for name in unexplained))
-    if unused := sorted(exceptions.keys() - weakened.keys()):
+                      + ", ".join(f"{name} ({lost[name]})" for name in unexplained))
+    if unused := sorted(exceptions.keys() - lost.keys()):
         raise Invalid(f"exceptions that match nothing: {', '.join(unused)}")
     added = sorted({b["id"] for b in new["behaviors"]} - {b["id"] for b in old["behaviors"]})
     if not added and not exceptions:
@@ -63,7 +63,7 @@ def compare(old: dict, new: dict, trees: tuple, oracles: tuple | None, scope: li
         "to_oracle_tree": workspace.tree_digest(second.tree) if oracles else "",
         "new_spec": docs.digest(docs.encode(new)),
         "scope": scope, "changed": changed, "added": added,
-        "exceptions": {name: {"what": weakened[name], "reason": reason}
+        "exceptions": {name: {"what": lost[name], "reason": reason}
                        for name, reason in exceptions.items()},
     }
 

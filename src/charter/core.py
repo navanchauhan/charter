@@ -4,11 +4,14 @@ from charter import documents as docs
 from charter import workspace
 from charter.documents import Invalid, Refused
 from charter.bench import Bench
+from charter.graph import Graph
 from charter.ratchet import follow
+from charter.verdict import decide, require_accepted
 
 
 def make_order(spec: dict, base_at, edit: list, run: list, release: str,
-               bench: Bench, ratchet: tuple[dict, str] | None = None) -> dict:
+               bench: Bench, ratchet: tuple[dict, str] | None = None,
+               stage: tuple[Graph, str] | None = None) -> dict:
     """Pin a finished spec to a base tree on which it demonstrably does not hold yet."""
     docs.validate_spec(spec)
     permissions = {"edit": edit, "run": run, "release": release}
@@ -18,6 +21,8 @@ def make_order(spec: dict, base_at, edit: list, run: list, release: str,
     bench.require_inputs(spec, base)
     if ratchet:
         follow(ratchet[0], spec, source, bench.describe_oracle())
+    if stage:
+        stage[0].open(stage[1], spec, edit, base_at)
 
     baseline = {}
     for result in bench.run(spec["checks"], base, {})[1]:
@@ -28,7 +33,7 @@ def make_order(spec: dict, base_at, edit: list, run: list, release: str,
         baseline[result["id"]] = result["status"]
     if "failed" not in baseline.values():
         raise Refused("every check already passes on the base, so they cannot show any new work")
-    return {
+    order = {
         "charter": docs.ORDER,
         "spec": spec,
         "permissions": permissions,
@@ -39,6 +44,10 @@ def make_order(spec: dict, base_at, edit: list, run: list, release: str,
         "build": bench.build,
         "ratchet": ratchet[1] if ratchet else "",
     }
+    if stage:
+        order["graph"] = stage[0].describe(stage[1])
+        stage[0].require_kept(stage[1], order)
+    return order
 
 
 def open_order(path, expected_digest: str) -> dict:
@@ -47,17 +56,6 @@ def open_order(path, expected_digest: str) -> dict:
         raise Refused(f"order digest is {actual}, expected {expected_digest}")
     docs.validate_order(order)
     return order
-
-
-def decide(claimed: str, changed: dict, violations: list, build: dict, checks: list) -> str:
-    statuses = {result["status"] for result in ([build] if build else []) + checks}
-    if violations or "failed" in statuses:
-        return "rejected"
-    if claimed == "no_change" and not changed:
-        return "no_change"
-    if statuses != {"passed"}:
-        return "incomplete"
-    return "accepted"
 
 
 def check_work(order: dict, order_digest: str, base_at, candidate_at, claim: dict,
@@ -95,6 +93,9 @@ def check_work(order: dict, order_digest: str, base_at, candidate_at, claim: dic
     if set(claim["changed_paths"]) != changed.keys():
         violations.append("the claimed paths differ from the paths that changed")
 
+    if "graph" in order and not workspace.continues(candidate_at, order["base_commit"]):
+        violations.append("the work does not continue from the base commit")
+
     names = [check["id"] for check in spec["checks"]]
     if violations:
         reasons = dict.fromkeys(names, "not run: violations found first")
@@ -126,7 +127,7 @@ def check_work(order: dict, order_digest: str, base_at, candidate_at, claim: dic
 
 
 def gate(action: str, order: dict, order_digest: str, receipt: dict, candidate_at,
-         verifier: str | None) -> None:
+         verifier: str | None, graph: Graph | None = None) -> None:
     """Raise Refused unless the action is permitted so far. This never performs the action.
 
     `verifier` is who signed the receipt, or None if that was not established.
@@ -139,18 +140,13 @@ def gate(action: str, order: dict, order_digest: str, receipt: dict, candidate_a
         receipt["candidate_tree"], receipt["candidate_commit"]
     ):
         raise Refused("the receipt is for different work than the candidate given")
-    expected = [check["id"] for check in order["spec"]["checks"]]
-    if [check["id"] for check in receipt["checks"]] != expected:
-        raise Refused("the receipt does not cover exactly the checks in the order")
-    if receipt["oracle"] != order["oracle"] or bool(receipt["build"]) != bool(order["build"]):
-        raise Refused("the receipt does not cover the oracle and build in the order")
-    # Decide again rather than trusting the stated verdict.
-    verdict = decide(
-        receipt["claimed"], receipt["changed"], receipt["violations"], receipt["build"],
-        receipt["checks"],
-    )
-    if verdict != "accepted" or receipt["verdict"] != "accepted":
-        raise Refused(f"the work was not accepted (verdict: {receipt['verdict']})")
+    require_accepted(order, receipt)
+    if "graph" in order:
+        if not graph:
+            raise Refused("this order is one stage of a graph, so the gate needs --graph")
+        graph.require_stage(order["graph"]["node"], order)
+    elif graph:
+        raise Refused("the order is not for a stage of a graph")
     if action == "review":
         return
 

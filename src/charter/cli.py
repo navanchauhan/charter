@@ -7,6 +7,7 @@ from pathlib import Path
 from charter import adoption, core, portable, ratchet, reconstruction, signing, workspace
 from charter import documents as docs
 from charter.bench import Bench
+from charter.graph import Graph
 from charter.isolation import Isolation
 
 OK, REJECTED, INVALID, NEEDS_ANSWER, INCOMPLETE, NO_CHANGE = range(6)
@@ -75,6 +76,15 @@ def reasons(entries: list[str], option: str) -> dict[str, str]:
     return result
 
 
+def load_graph(args) -> Graph | None:
+    parts = (args.graph, args.graph_digest, args.evidence)
+    if not any(parts):
+        return None
+    if not all(parts) or not args.signers:
+        raise docs.Invalid("a graph needs --graph, --graph-digest, --evidence and --signers")
+    return Graph(*parts, args.signers)
+
+
 def report(build: dict, results: list, outputs: dict) -> None:
     if build:
         say(f"build: {build['status']} ({build['detail']}) {build['artifact']}")
@@ -90,6 +100,7 @@ def lint(args) -> int:
     spec, _ = docs.load(args.spec)
     docs.validate_spec(spec)
     print("ready")
+    say(f"for a graph, its digest is {docs.digest(docs.encode(spec))}")
     return OK
 
 
@@ -117,14 +128,28 @@ def adopt(args) -> int:
 def order(args) -> int:
     target = writable(args.out, args.base, *filter(None, [args.oracle]))
     spec, _ = docs.load(args.spec)
+    graph = load_graph(args)
+    if bool(graph) != bool(args.node):
+        raise docs.Invalid("give both --graph and --node, or neither")
+    if args.signers and not graph:
+        raise docs.Invalid("--signers is for the evidence of a graph")
     document = core.make_order(
         spec, args.base, args.edit, args.run, args.release,
         make_bench(args, load_build(args), target),
-        docs.load(args.after) if args.after else None)
+        docs.load(args.after) if args.after else None,
+        (graph, args.node) if graph else None)
     for name, status in document["baseline"].items():
         say(f"baseline {name}: {status}")
     print(write(target, document))
     return OK
+
+
+def show_graph(args) -> int:
+    states = Graph(args.graph, args.digest, args.evidence, args.signers).states
+    print(docs.encode({"nodes": {
+        name: {"state": state.name, "reason": state.reason, **(state.evidence or {})}
+        for name, state in states.items()}}).decode(), end="")
+    return REJECTED if any(state.name == "refused" for state in states.values()) else OK
 
 
 def judge(args, *protected) -> dict:
@@ -187,6 +212,8 @@ def export(args) -> int:
         print(name, workspace.tree_digest(tree))
     for path in opaque:
         say(f"not text, so a person must check it for leaks: {path}")
+    for item in plan.get("shared_contracts", []):
+        say(f"shared contract: {item['file']} {item['digest']}: {item['reason']}")
     return OK
 
 
@@ -227,7 +254,8 @@ def gate(args) -> int:
     document = core.open_order(args.order, args.digest)
     receipt, receipt_digest = docs.load(args.receipt)
     verifier = signing.signer(args.receipt, docs.RECEIPT, args.signers) if args.signers else None
-    core.gate(args.action, document, args.digest, receipt, args.candidate, verifier)
+    core.gate(args.action, document, args.digest, receipt, args.candidate, verifier,
+              load_graph(args))
     if args.action == "release":
         if not args.authorization:
             raise docs.Refused("release needs a separate authorization for this receipt")
@@ -264,6 +292,12 @@ def parser() -> argparse.ArgumentParser:
 
     def add_build(command):
         command.add_argument("--build", help="build document; its output is {build} in argv")
+
+    def add_graph(command):
+        command.add_argument("--graph", help="graph that this work is one stage of")
+        command.add_argument("--graph-digest", help="its digest, kept by whoever approved it")
+        command.add_argument("--evidence", metavar="FOLDER",
+                             help="signed receipts of finished stages")
 
     def add_judging(command):
         command.add_argument("order")
@@ -318,9 +352,18 @@ def parser() -> argparse.ArgumentParser:
                          help="explicit: a later, separate authorization may permit release")
     command.add_argument("--after", metavar="RATCHET",
                          help="require the order to start where this ratchet stage ended")
+    add_graph(command)
+    command.add_argument("--node", metavar="STAGE", help="which stage of the graph this is")
+    command.add_argument("--signers", help="ssh allowed-signers file for the evidence")
     command.add_argument("--out", required=True)
     add_isolation(command)
     add_build(command)
+
+    command = add("graph", show_graph, "which stages are accepted, ready or blocked?")
+    command.add_argument("graph")
+    command.add_argument("--digest", required=True, help="kept by whoever approved the graph")
+    command.add_argument("--evidence", required=True, metavar="FOLDER")
+    command.add_argument("--signers", required=True, help="ssh allowed-signers file")
 
     command = add("check", check, "judge a candidate and write a receipt")
     add_judging(command)
@@ -346,6 +389,7 @@ def parser() -> argparse.ArgumentParser:
                          help="the work about to be reviewed or released")
     command.add_argument("--signers", help="ssh allowed-signers file; requires a signed receipt")
     command.add_argument("--authorization")
+    add_graph(command)
 
     command = add("export", export, "package a project to be rebuilt without its source")
     command.add_argument("plan")

@@ -22,6 +22,8 @@ UNAVAILABLE_EXIT_CODES = {126, 127}
 # sandbox-exec's own code for being unable to start the command.
 SANDBOX_FAILED_EXIT_CODE = 71
 
+_COMMIT = re.compile(r"(.+)@([0-9a-f]{40}|[0-9a-f]{64})")
+
 Tree = dict[str, tuple[str, bytes]]
 
 
@@ -37,7 +39,7 @@ def read_source(location: str, allow_unsupported: bool = False) -> Source:
 
     Every file is read once, so what is compared is exactly what is later checked.
     """
-    match = re.fullmatch(r"(.+)@([0-9a-f]{40}|[0-9a-f]{64})", str(location))
+    match = _COMMIT.fullmatch(str(location))
     source = _read_commit(*match.groups()) if match else _read_directory(Path(location))
     if source.unsupported and not allow_unsupported:
         raise Invalid(f"symlinks, submodules and special files are not supported: "
@@ -45,17 +47,28 @@ def read_source(location: str, allow_unsupported: bool = False) -> Source:
     return source
 
 
-def _read_commit(repository: str, commit: str) -> Source:
-    environment = {
+def _git(repository: str, *args, data=b"") -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", repository, *args], input=data, capture_output=True, env={
         "PATH": os.environ.get("PATH", os.defpath),
         # Read exactly the objects named, with no replacements, user settings or downloads.
-        "GIT_NO_REPLACE_OBJECTS": "1", "GIT_NO_LAZY_FETCH": "1",
+        "GIT_NO_REPLACE_OBJECTS": "1", "GIT_NO_LAZY_FETCH": "1", "GIT_GRAFT_FILE": os.devnull,
         "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
-    }
+    })
 
+
+def continues(location, commit: str) -> bool:
+    """Whether REPOSITORY@COMMIT has the other commit in its history. A folder has none."""
+    match = _COMMIT.fullmatch(str(location))
+    if not match:
+        return False
+    # The commit graph is a cache that could say something other than the commits do.
+    return _git(match[1], "-c", "core.commitGraph=false", "merge-base", "--is-ancestor",
+                commit, match[2]).returncode == 0
+
+
+def _read_commit(repository: str, commit: str) -> Source:
     def git(*args, data=b""):
-        result = subprocess.run(["git", "-C", repository, *args], input=data,
-                                capture_output=True, env=environment)
+        result = _git(repository, *args, data=data)
         if result.returncode != 0:
             raise Invalid(f"cannot read {repository}@{commit}: "
                           f"{result.stderr.decode(errors='replace').strip()}")

@@ -1,7 +1,7 @@
 """Packaging a project so it can be rebuilt without its source, then judged from outside."""
 
+from charter import contracts, workspace
 from charter import documents as docs
-from charter import workspace
 from charter.documents import Invalid, Refused
 
 # Whoever rebuilds the project supplies this executable. Any language can.
@@ -11,6 +11,10 @@ PACKAGE_FILE = "reconstruction.json"
 
 COPIED_LINES = 3
 COPIED_CHARACTERS = 40
+
+
+def _lines(data: bytes) -> list[str]:
+    return [line.strip() for line in data.decode(errors="replace").splitlines() if line.strip()]
 
 
 def _passages(data: bytes) -> dict[tuple[str, ...], int]:
@@ -26,19 +30,23 @@ def _passages(data: bytes) -> dict[tuple[str, ...], int]:
     return result
 
 
-def _find_copies(reference: workspace.Tree, exported: workspace.Tree) -> list[str]:
+def _find_copies(reference: workspace.Tree, exported: workspace.Tree,
+                 shared: list[bytes]) -> list[str]:
     whole = {data: path for path, (_, data) in reference.items() if data.strip()}
     passages = {}
     for path, (_, data) in reference.items():
         for text in _passages(data):
             passages.setdefault(text, path)
+    excused = {text for contract in shared for text in _passages(contract)}
+    # A whole file is excused only if it has nothing but a contract in it.
+    plain = [_lines(contract) for contract in shared]
     found = []
     for path, (_, data) in exported.items():
-        if data in whole:
+        if data in whole and _lines(data) not in plain:
             found.append(f"{path} is a copy of {whole[data]}")
             continue
         for text, line in _passages(data).items():
-            if text in passages:
+            if text in passages and text not in excused:
                 found.append(f"{path}:{line} repeats part of {passages[text]}")
                 break
     return found
@@ -75,7 +83,8 @@ def export(plan: dict, spec: dict, location: str):
                 raise Refused(f"check {check['id']} needs {path}, which is not exported")
         if not docs.uses(check, docs.ORACLE) and not any(p in withheld for p in check["files"]):
             raise Refused(f"check {check['id']} is not withheld from the rebuilder")
-    if copies := _find_copies(reference, judge):
+    declared = plan.get("shared_contracts", [])
+    if copies := _find_copies(reference, judge, contracts.read(declared, given)):
         raise Refused("reference source found in the export: " + "; ".join(copies))
 
     contract = {
@@ -87,6 +96,7 @@ def export(plan: dict, spec: dict, location: str):
         "program": PROGRAM,
         "files": workspace.manifest(given),
         **{name: plan[name] for name in ("interface", "visual_evidence", *docs.PRESERVED)},
+        **({"shared_contracts": declared} if declared else {}),
     }
     package = given | {PACKAGE_FILE: ("100644", docs.encode(contract))}
     opaque = []
