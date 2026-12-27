@@ -15,6 +15,7 @@ An item moves to `spec.json` only once a check for it has failed and then passed
 | Local TCP fixtures | Refused in sandbox mode. A listener on every interface could be reached from other machines, and the sandbox cannot filter that. Unix sockets work, and TCP works in `vm` mode. | Nothing more is planned for the sandbox |
 | Pinned toolchains | The path of an `--allow-read` folder is recorded, but not its content. System tools are not pinned either. | Digests for toolchain folders |
 | Checking a whole chain of ratchets | Each order can require the ratchet stage before it. `charter graph` checks the receipts of a whole graph, but not its commits or ratchet records. | A command that follows the commits from stage to stage |
+| Shared contracts with settings | A schema file that starts with `PRAGMA foreign_keys = ON` cannot be declared, though this is common. | A decision on whether to allow that one setting |
 | Growing an oracle between stages of a graph | Every stage must use the same oracle as the stages it needs. | Pinning each oracle file, so that additions can be told from changes |
 | Symlinks and submodules | Trees that contain them are refused. | Rules for following them safely |
 | Sending orders to agents | A person hands over the order and collects the claim. | A design for dispatch that keeps the permissions separate |

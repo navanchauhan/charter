@@ -3,6 +3,8 @@
 A graph splits work into stages that depend on each other. A stage gets an order only once everything it needs is accepted, signed and part of the starting commit.
 Charter does not start the stages. A person or another tool runs them, and uses the files described here.
 
+> **Signed does not mean independently verified.** `accepted` means that a listed key signed a receipt. If the work can reach that key, it can sign its own receipts, and those of every later stage. In local mode, which is the default, the judged program runs as the same user as the verifier and can read the key given with `--key`. Treat a graph built from local receipts as a rehearsal.
+
 ## Graph: `charter/graph/v0`
 
 Written by a person, or with their agreement.
@@ -64,10 +66,10 @@ The result is JSON. For an accepted stage it also gives the digests of its order
 Start from a commit that contains the accepted work of every stage it needs. If there are several, merge them first.
 
 ```sh
-charter order api.json --base REPOSITORY@BASE --edit 'server/**' --run CHECK \
+charter order api.json --base REPOSITORY@BASE --edit 'server/**' --run CHECK --isolation sandbox \
   --graph graph.json --graph-digest GRAPH_DIGEST --node api --evidence evidence --signers signers --out order.json
 charter check order.json --digest DIGEST --base REPOSITORY@BASE --candidate REPOSITORY@COMMIT \
-  --claim claim.json --key verifier-key --receipt receipt.json
+  --claim claim.json --isolation sandbox --key verifier-key --receipt receipt.json
 charter gate review order.json receipt.json --digest DIGEST --candidate REPOSITORY@COMMIT \
   --graph graph.json --graph-digest GRAPH_DIGEST --evidence evidence --signers signers
 ```
@@ -84,7 +86,7 @@ The order pins the evidence it was built on. The gate reads the evidence again, 
 
 ## What this does not show
 
-- **Who is trusted.** A signature shows that a listed key signed the receipt. Keep that key, the graph's digest and the signers file away from whoever does the work, as described in [adoption.md](adoption.md#when-a-result-can-be-trusted).
+- **Who is trusted.** All stages can be signed by one key, and one leaked key undoes the whole graph. The signature covers the order's digest, but orders themselves are not signed. Keep that key, the graph's digest and the signers file away from whoever does the work, as described in [adoption.md](adoption.md#when-a-result-can-be-trusted).
 - **That a merge is good.** Only the checks say what must survive it. A merge can still lose something that no check covers.
-- **How the evidence was isolated.** Evidence from local mode counts. Read `isolation` in each receipt. A release still needs sandbox mode for the stage being released, but does not look at the mode of earlier ones.
+- **How the evidence was isolated.** Evidence from local mode counts, and `charter graph` does not point it out. Read `isolation` in each receipt. A release still needs sandbox mode for the stage being released, but does not look at the mode of earlier ones.
 - **That `charter graph` looked at the repository.** It reads the evidence only. Commit history is checked when an order is issued and when work is checked.
