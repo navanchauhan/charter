@@ -132,6 +132,11 @@
       "id": "staged-ratchet",
       "observable": "Raising the spec is a stage of its own. It may not include the work, and may not touch an existing guarantee unless a person names it and says why. The order for the work starts exactly where it ended.",
       "check": "staged-ratchet"
+    },
+    {
+      "id": "readable-tools",
+      "observable": "In sandbox mode, a tool that checks are not allowed to read is reported as unavailable. It never makes the work look as if it failed.",
+      "check": "readable-tools"
     }
   ],
   "checks": [
@@ -167,6 +172,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -204,6 +210,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -239,6 +246,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -275,6 +283,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -314,6 +323,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -350,6 +360,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -389,6 +400,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -424,6 +436,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -458,6 +471,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -493,6 +507,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -528,6 +543,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -561,6 +577,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -597,6 +614,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -635,6 +653,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -669,6 +688,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -706,6 +726,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -742,6 +763,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -780,6 +802,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -813,6 +836,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -852,6 +876,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -888,6 +913,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -922,6 +948,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -955,6 +982,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -992,6 +1020,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -1028,6 +1057,7 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120
@@ -1066,6 +1096,43 @@
         "tests/test_charter.py",
         "tests/test_reconstruction.py",
         "tests/test_stages.py",
+        "tests/test_tools.py",
+        "tests/test_trust.py"
+      ],
+      "timeout_s": 120
+    },
+    {
+      "id": "readable-tools",
+      "argv": [
+        "python3",
+        ".spec/verify.py",
+        "test_tools.Tools.test_unreadable_tool_is_unavailable_until_it_is_allowed",
+        "test_tools.Tools.test_link_to_an_unreadable_tool_is_unavailable",
+        "test_tools.Tools.test_unreadable_tool_does_not_hide_a_readable_one"
+      ],
+      "files": [
+        ".spec/verify.py",
+        "examples/lending/README.md",
+        "examples/lending/project/.humans/product.md",
+        "examples/lending/project/.spec/behavior.md",
+        "examples/lending/project/.spec/reconstruction.json",
+        "examples/lending/project/.spec/spec.json",
+        "examples/lending/project/acceptance/cases.json",
+        "examples/lending/project/acceptance/run.py",
+        "examples/lending/project/fixtures/cupboard.log",
+        "examples/lending/project/fixtures/cupboard.txt",
+        "examples/lending/project/src/lending.py",
+        "examples/lending/rebuilds/javascript/program/run",
+        "examples/lending/rebuilds/perl/program/run",
+        "examples/slugify/base/checks/observe.py",
+        "examples/slugify/base/slugify.py",
+        "examples/slugify/solution/slugify.py",
+        "examples/slugify/spec.json",
+        "tests/test_adoption.py",
+        "tests/test_charter.py",
+        "tests/test_reconstruction.py",
+        "tests/test_stages.py",
+        "tests/test_tools.py",
         "tests/test_trust.py"
       ],
       "timeout_s": 120

@@ -47,6 +47,8 @@ Describe the build once, and let the checks use what it produces:
 The build writes to `$CHARTER_OUT`, and checks find the result in `{build}`. Pass the file with `--build`.
 It has no network. Give it a read-only package cache or toolchain with `--allow-read FOLDER`.
 
+Sandboxed builds and checks see only the folders on `PATH` that they may read: system folders, common tool folders and anything you allow. A tool installed under the home folder counts as unavailable until its own folder is allowed.
+
 ### If the checks should live elsewhere
 
 Keep them in their own folder or repository and pass it with `--oracle TREE`. Checks refer to it as `{oracle}`:
