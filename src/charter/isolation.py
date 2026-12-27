@@ -8,7 +8,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-from charter.documents import Refused
+from charter.documents import Refused, digest
+from charter.vm import Guest
 
 SANDBOX_EXEC = "/usr/bin/sandbox-exec"
 
@@ -43,6 +44,11 @@ NOTES = {
         "only HOME and TMPDIR are writable, the only network is Unix sockets in those two, and "
         "other files outside system and tool folders are unreadable. Probed before use."
     ),
+    "vm": (
+        "A throwaway virtual machine per check, with no network card, disk or shared folder. "
+        "Programs started with the guest's runner cannot read the oracle. Builds use the sandbox. "
+        "Probed before use. Demonstrated, but not accepted for release."
+    ),
 }
 
 # Each line reports yes or no for one action. The arguments are the paths and port to try.
@@ -64,12 +70,20 @@ def _quote(path) -> str:
 
 
 class Isolation:
-    def __init__(self, mode: str, reads: list[str], protected: list) -> None:
+    def __init__(self, mode: str, reads: list[str], protected: list,
+                 guest: str | None = None) -> None:
         self.mode = mode
+        if (mode == "vm") != bool(guest):
+            raise Refused("--guest goes with --isolation vm, and vm needs it")
+        # Guests hold no compilers, so building stays outside, in the sandbox.
+        self.builder = Isolation("sandbox", reads, protected) if mode == "vm" else self
+        self.guest = Guest(guest) if guest else None
         self.reads = sorted({str(Path(path).resolve()) for path in reads})
         if mode == "local":
             if reads:
                 raise Refused("--allow-read only applies to sandbox isolation")
+            return
+        if mode == "vm":
             return
         for read in map(Path, self.reads):
             for path in (Path.home(), *protected):
@@ -99,7 +113,10 @@ class Isolation:
         return bool(real) and (real.is_relative_to(own) or self.can_read(real))
 
     def describe(self) -> dict:
-        return {"mode": self.mode, "extra_reads": self.reads, "note": NOTES[self.mode]}
+        note = NOTES[self.mode]
+        if self.guest:
+            note += f" Kernel {digest(self.guest.kernel)}, init {digest(self.guest.init)}."
+        return {"mode": self.mode, "extra_reads": self.reads, "note": note}
 
     def wrap(self, argv: list[str], readable: list[Path], writable: list[Path]) -> list[str]:
         if self.mode == "local":

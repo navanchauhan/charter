@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from charter import adoption, core, ratchet, reconstruction, signing, workspace
+from charter import adoption, core, portable, ratchet, reconstruction, signing, workspace
 from charter import documents as docs
 from charter.bench import Bench
 from charter.isolation import Isolation
@@ -53,7 +53,7 @@ def write(target: Path, document: dict, key: str | None = None) -> str:
 
 
 def make_bench(args, build: dict | None, *protected) -> Bench:
-    isolation = Isolation(args.isolation, args.allow_read, list(protected))
+    isolation = Isolation(args.isolation, args.allow_read, list(protected), args.guest)
     return Bench(isolation, args.oracle, build)
 
 
@@ -190,6 +190,23 @@ def export(args) -> int:
     return OK
 
 
+def check_portable(args) -> int:
+    denied = portable.read_denied(Path(args.deny).read_text()) if args.deny else []
+    clean = True
+    for path in args.files:
+        text = Path(path).read_text()
+        for line, kind, found in portable.find(text, denied):
+            clean = False
+            print(f"{path}:{line}: {kind}: {found}")
+        for problem in portable.find_gaps(text) if args.standing else []:
+            clean = False
+            print(f"{path}: {problem}")
+    if clean:
+        print("no project details found")
+    say("This searches for likely mistakes. It does not show that a text is complete or general.")
+    return OK if clean else REJECTED
+
+
 def probe(args) -> int:
     for action, happened in Isolation("sandbox", [], []).probe().items():
         print(f"{action}: {'allowed' if happened == 'yes' else 'blocked'}")
@@ -236,8 +253,9 @@ def parser() -> argparse.ArgumentParser:
         return command
 
     def add_isolation(command):
-        command.add_argument("--isolation", choices=("local", "sandbox"), default="local",
-                             help="sandbox: enforced by the operating system, or refused")
+        command.add_argument("--isolation", choices=("local", "sandbox", "vm"), default="local",
+                             help="sandbox and vm are enforced, or refused")
+        command.add_argument("--guest", metavar="FOLDER", help="kernel and init for vm isolation")
         command.add_argument("--allow-read", action="append", default=[], metavar="PATH",
                              help="extra folder that sandboxed checks may read, such as a compiler")
 
@@ -335,6 +353,12 @@ def parser() -> argparse.ArgumentParser:
     command.add_argument("--tree", required=True, metavar="TREE")
     command.add_argument("--package", required=True, help="new folder for whoever rebuilds it")
     command.add_argument("--judge", required=True, help="new folder with the withheld checks")
+
+    command = add("portable", check_portable, "look for project details in general text")
+    command.add_argument("files", nargs="+", metavar="FILE")
+    command.add_argument("--standing", action="store_true",
+                         help="also require every section, with adoption inputs unset")
+    command.add_argument("--deny", metavar="FILE", help="words to refuse, one per line")
 
     add("probe", probe, "show whether checks can be isolated on this machine")
     return root

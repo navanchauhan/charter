@@ -138,6 +138,16 @@ def changes(base: Tree, candidate: Tree) -> dict[str, str]:
     return result
 
 
+def _read_ending(ended: str, code: int, timeout_s: int) -> tuple[str, str]:
+    if ended == "timed_out":
+        return "timed_out", f"no result after {timeout_s}s"
+    if ended != "exited":
+        return "unavailable", "it could not be run"
+    if code in UNAVAILABLE_EXIT_CODES:
+        return "unavailable", f"exit code {code}"
+    return {0: "passed", SKIP_EXIT_CODE: "skipped"}.get(code, "failed"), f"exit code {code}"
+
+
 def _run(argv: list[str], timeout_s: int, tree: Tree, isolation: Isolation,
          mounts: dict[str, Tree], building: bool) -> tuple[str, str, str, Source | None]:
     """Run one command in a fresh copy. Return status, detail, output and, if building, its files.
@@ -177,14 +187,11 @@ def _run(argv: list[str], timeout_s: int, tree: Tree, isolation: Isolation,
         try:
             code = process.wait(timeout=timeout_s)
         except subprocess.TimeoutExpired:
-            status, detail = "timed_out", f"no result after {timeout_s}s"
+            status, detail = _read_ending("timed_out", 0, timeout_s)
         else:
-            status = {0: "passed", SKIP_EXIT_CODE: "skipped"}.get(code, "failed")
-            if code in UNAVAILABLE_EXIT_CODES or (
-                isolation.mode == "sandbox" and code == SANDBOX_FAILED_EXIT_CODE
-            ):
+            status, detail = _read_ending("exited", code, timeout_s)
+            if isolation.mode == "sandbox" and code == SANDBOX_FAILED_EXIT_CODE:
                 status = "unavailable"
-            detail = f"exit code {code}"
         finally:
             # Also stops anything the command left running in its process group.
             try:
@@ -199,15 +206,20 @@ def _run(argv: list[str], timeout_s: int, tree: Tree, isolation: Isolation,
 
 def run_check(check: dict, tree: Tree, isolation: Isolation, mounts: dict[str, Tree]):
     """Return the check's result and its output."""
-    status, detail, output, _ = _run(
-        check["argv"], check["timeout_s"], tree, isolation, mounts, building=False)
+    if isolation.guest:
+        ended, code, output = isolation.guest.run(
+            check["argv"], check["timeout_s"], {"work": tree, **mounts})
+        status, detail = _read_ending(ended, code, check["timeout_s"])
+    else:
+        status, detail, output, _ = _run(
+            check["argv"], check["timeout_s"], tree, isolation, mounts, building=False)
     return {"id": check["id"], "status": status, "detail": detail}, output
 
 
 def run_build(build: dict, tree: Tree, isolation: Isolation) -> tuple[dict, str, Tree]:
     """Return the build's result, its output and the files it left in CHARTER_OUT."""
     status, detail, output, made = _run(
-        build["argv"], build["timeout_s"], tree, isolation, {}, building=True)
+        build["argv"], build["timeout_s"], tree, isolation.builder, {}, building=True)
     files = made.tree if made else {}
     if status == "passed" and (not files or made.unsupported):
         status, detail = "failed", "it left no files, or left links, in CHARTER_OUT"
