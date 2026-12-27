@@ -1,7 +1,8 @@
 """Published data contracts that a project's source may repeat word for word.
 
-Only table and index definitions qualify. They say what stored data looks like, not what the
-program does with it. SQLite itself decides what they are, so nothing here guesses.
+Only table and index definitions qualify, with one fixed line beside them. They say what stored
+data looks like, not what the program does with it. SQLite itself decides what they are, so
+nothing here guesses.
 """
 
 import re
@@ -15,6 +16,9 @@ from charter.documents import Refused
 _TOKEN = re.compile(
     r"""(?P<quoted>'(?:[^']|'')*'|"(?:[^"]|"")*"|`(?:[^`]|``)*`|\[[^\]]*\])"""
     r"|(?P<comment>--[^\n]*|/\*.*?(?:\*/|\Z))", re.DOTALL)
+
+# The one setting that decides whether the references between tables hold, exactly as written.
+_FOREIGN_KEYS = re.compile(r"^[ \t]*PRAGMA foreign_keys = ON;[ \t]*$", re.MULTILINE)
 
 _ALLOWED = {sqlite3.SQLITE_CREATE_TABLE, sqlite3.SQLITE_CREATE_INDEX, sqlite3.SQLITE_REINDEX,
             sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION}
@@ -33,9 +37,11 @@ def _without_comments(text: str, path: str) -> str:
     return _TOKEN.sub(replace, text)
 
 
-def _require_definitions(text: str, path: str) -> None:
-    def authorize(action, first, *_):
-        known = action in _ALLOWED or action in _RECORDING and first == "sqlite_master"
+def _require_definitions(text: str, path: str, setting: bool = False) -> None:
+    def authorize(action, first, second, *_):
+        known = (action in _ALLOWED or action in _RECORDING and first == "sqlite_master"
+                 or setting and (action, first, second) == (
+                     sqlite3.SQLITE_PRAGMA, "foreign_keys", "ON"))
         return sqlite3.SQLITE_OK if known else sqlite3.SQLITE_DENY
 
     problem = "it defines no table"
@@ -69,6 +75,9 @@ def read(declared: list, given: workspace.Tree) -> list[bytes]:
             text = _without_comments(data.decode(), path)
         except UnicodeDecodeError as error:
             raise Refused(f"shared contract {path} is not text") from error
-        _require_definitions(text, path)
+        # Whole, to show that the setting is a statement of its own. Then without that exact line,
+        # to show that it is the only one.
+        _require_definitions(text, path, setting=True)
+        _require_definitions(_FOREIGN_KEYS.sub("", text), path)
         texts.append(text.encode())
     return texts

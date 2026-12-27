@@ -6,7 +6,7 @@ from charter.documents import Invalid, Refused
 from charter.bench import Bench
 from charter.graph import Graph
 from charter.ratchet import follow
-from charter.verdict import decide, require_accepted
+from charter.verdict import decide, require_accepted, require_isolated
 
 
 def make_order(spec: dict, base_at, edit: list, run: list, release: str,
@@ -141,6 +141,8 @@ def gate(action: str, order: dict, order_digest: str, receipt: dict, candidate_a
     ):
         raise Refused("the receipt is for different work than the candidate given")
     require_accepted(order, receipt)
+    if verifier is not None:
+        require_isolated(receipt)
     if "graph" in order:
         if not graph:
             raise Refused("this order is one stage of a graph, so the gate needs --graph")
@@ -158,6 +160,8 @@ def gate(action: str, order: dict, order_digest: str, receipt: dict, candidate_a
         raise Refused("release needs a receipt from sandboxed checks")
     if not (receipt["base_commit"] and receipt["candidate_commit"]):
         raise Refused("release needs a receipt for exact commits")
+    if graph:
+        graph.require_sandboxed(order["graph"]["node"])
 
 
 def authorize(authorization: dict, receipt_digest: str, verifier: str, signer: str) -> None:

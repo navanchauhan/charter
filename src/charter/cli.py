@@ -58,6 +58,17 @@ def make_bench(args, build: dict | None, *protected) -> Bench:
     return Bench(isolation, args.oracle, build)
 
 
+def require_private_key(args, *trees) -> None:
+    """Refuse a signing key that the work being judged could read. Nothing has run yet."""
+    if not args.key:
+        return
+    if args.isolation == "local":
+        raise docs.Refused(
+            "--key needs --isolation sandbox or vm: in local mode the work being judged could read "
+            "the key. Leave out --key for an unsigned rehearsal")
+    outside(args.key, *trees, *filter(None, [args.oracle]))
+
+
 def load_build(args) -> dict | None:
     if not args.build:
         return None
@@ -115,8 +126,7 @@ def discover(args) -> int:
 
 def adopt(args) -> int:
     target = writable(args.out, args.tree, *filter(None, [args.oracle]))
-    if args.key:
-        outside(args.key, args.tree)
+    require_private_key(args, args.tree)
     spec, _ = docs.load(args.spec)
     document, outputs = adoption.adopt(
         spec, args.tree, args.run, make_bench(args, load_build(args), args.key, target))
@@ -147,7 +157,8 @@ def order(args) -> int:
 def show_graph(args) -> int:
     states = Graph(args.graph, args.digest, args.evidence, args.signers).states
     print(docs.encode({"nodes": {
-        name: {"state": state.name, "reason": state.reason, **(state.evidence or {})}
+        name: {"state": state.name, "reason": state.reason, **(state.evidence or {}),
+               **({"isolation": state.isolation} if state.isolation else {})}
         for name, state in states.items()}}).decode(), end="")
     return REJECTED if any(state.name == "refused" for state in states.values()) else OK
 
@@ -167,10 +178,11 @@ def judge(args, *protected) -> dict:
 
 def check(args) -> int:
     target = writable(args.receipt, args.base, args.candidate, *filter(None, [args.oracle]))
-    if args.key:
-        outside(args.key, args.base, args.candidate)
+    require_private_key(args, args.base, args.candidate)
     receipt = judge(args, args.key)
     print(receipt["verdict"], write(target, receipt, args.key))
+    if args.isolation == "local":
+        say("local mode isolates nothing, so this is a rehearsal and opens no signed gate")
     return VERDICT_EXIT[receipt["verdict"]]
 
 

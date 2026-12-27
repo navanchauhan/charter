@@ -14,6 +14,13 @@ def decide(claimed: str, changed: dict, violations: list, build: dict, checks: l
     return "accepted"
 
 
+def require_isolated(receipt: dict) -> None:
+    """Raise Refused if the work ran where it could have read the key that signed its receipt."""
+    if receipt["isolation"]["mode"] not in ("sandbox", "vm"):
+        raise Refused("a signed receipt must come from sandboxed checks or a virtual machine; "
+                      "one from local mode is a rehearsal, whoever signed it")
+
+
 def require_accepted(order: dict, receipt: dict) -> None:
     """Raise Refused unless the receipt covers the whole order and shows that it was met."""
     expected = [check["id"] for check in order["spec"]["checks"]]

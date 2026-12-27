@@ -11,7 +11,7 @@ from charter import documents as docs
 from charter import signing, workspace
 from charter.documents import Invalid, Refused
 from charter.ratchet import weakened
-from charter.verdict import require_accepted
+from charter.verdict import require_accepted, require_isolated
 
 
 class State(NamedTuple):
@@ -20,6 +20,7 @@ class State(NamedTuple):
     order: dict | None = None
     # What later stages pin: the digests of the order and receipt, and the accepted commit.
     evidence: dict | None = None
+    isolation: str = ""
 
 
 class Graph:
@@ -68,9 +69,10 @@ class Graph:
             raise Refused("the receipt is for a different order")
         self.require_stage(name, order)
         require_accepted(order, receipt)
+        require_isolated(receipt)
         return State("accepted", "", order, {
             "order": order_digest, "receipt": receipt_digest,
-            "commit": receipt["candidate_commit"]})
+            "commit": receipt["candidate_commit"]}, receipt["isolation"]["mode"])
 
     def _node(self, name: str) -> dict:
         if name not in self.nodes:
@@ -87,6 +89,13 @@ class Graph:
                 problems.append(f"it needs {need}")
         if problems:
             raise Refused(f"{name} is blocked: {'; '.join(problems)}")
+
+    def require_sandboxed(self, name: str) -> None:
+        """Raise Refused unless every stage underneath was checked in the way a release needs."""
+        for need in self.nodes[name]["needs"]:
+            if self.states[need].isolation != "sandbox":
+                raise Refused(f"{need} was not checked in the sandbox, which release needs")
+            self.require_sandboxed(need)
 
     def describe(self, name: str) -> dict:
         """What an order for this stage pins."""
